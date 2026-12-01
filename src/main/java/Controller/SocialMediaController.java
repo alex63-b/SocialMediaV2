@@ -351,6 +351,9 @@ public class SocialMediaController implements MVCObserver {
             nextFriendshipButton.setDisable(friendshipPageNumber + 1 >= totalFriendshipPages);
             friendshipPageLabel.setText("Page " + (friendshipPageNumber + 1) + " / " + (totalFriendshipPages));
         }
+        else{
+            friendshipTable.setItems(FXCollections.observableList(List.of()));
+        }
     }
 
     private void updateFriendRequestsTable(){
@@ -367,6 +370,9 @@ public class SocialMediaController implements MVCObserver {
             previousFriendRequestButton.setDisable(friendRequestPageNumber <= 0);
             nextFriendRequestButton.setDisable(friendRequestPageNumber + 1 >= totalFriendRequestPages);
             friendRequestPageLabel.setText("Page " + (friendRequestPageNumber + 1) + " / " + (totalFriendRequestPages));
+        }
+        else{
+            friendRequestTable.setItems(FXCollections.observableList(List.of()));
         }
     }
 
