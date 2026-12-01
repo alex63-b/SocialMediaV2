@@ -5,7 +5,7 @@ import util.datatypes.OrderedPair;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.FileRepository;
-import Repository.AbstractRepositories.ObservableUserRepository;
+import Repository.Observer.ObservableUserRepository;
 import Repository.Exceptions.RepositoryException;
 import Repository.Helpers.FriendshipHelper;
 import Repository.Observer.FriendshipObserver;

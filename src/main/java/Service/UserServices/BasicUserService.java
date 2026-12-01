@@ -1,5 +1,6 @@
 package Service.UserServices;
 
+import Controller.Observers.MVCObservable;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
 import Domain.Validation.IntegrityValidation.UserValidator;
@@ -16,7 +17,7 @@ import java.util.Optional;
 /**
  * This class provides basic operations for managing users.
  */
-public class BasicUserService {
+public class BasicUserService extends MVCObservable {
     protected final Repository<Long, User> repository;
     private final Validator<User> validator;
     private Long nextID;
@@ -61,6 +62,7 @@ public class BasicUserService {
         validator.validate(new_user);
         repository.addElement(new_user);
         nextID += 1;
+        notifyObservers();
     }
 
     /**
@@ -75,6 +77,7 @@ public class BasicUserService {
         if(repository.modifyElement(new User(id,name,firstName)).isPresent()){
             throw new ValidationException("The user with this ID doesn't exist!");
         }
+        notifyObservers();
     }
 
     /**
@@ -86,6 +89,7 @@ public class BasicUserService {
         if(repository.deleteElement(id).isEmpty()){
             throw new ValidationException("No user with this ID exists, so it can't be erased!");
         }
+        notifyObservers();
     }
 
     /**

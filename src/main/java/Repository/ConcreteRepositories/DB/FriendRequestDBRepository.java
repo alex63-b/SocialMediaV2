@@ -2,15 +2,16 @@ package Repository.ConcreteRepositories.DB;
 
 import Domain.Objects.FriendRequest;
 import Domain.Objects.FriendRequestStates;
-import Domain.Objects.Friendship;
 import Domain.Objects.User;
 import Domain.Validation.IntegrityValidation.PageableValidator;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
+import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
-import util.datatypes.OrderedPair;
+import Repository.Helpers.SQLCondition;
+import Repository.DTO.DTOFriendRequest;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -19,15 +20,29 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
-public class FriendRequestDBRepository implements PagingRepository<Long, FriendRequest> {
+/**
+ * JDBC repository for storing and paging friend requests.
+ */
+public class FriendRequestDBRepository implements PagingFilteredRepository<Long, FriendRequest> {
     private final String url, user, password;
     private final Validator<FriendRequest> friendRequestValidator;
     private final Validator<Pageable> pageableValidator;
     private final Repository<Long, User> userRepository;
 
+    /**
+     * Creates a database friend-request repository.
+     *
+     * @param userRepository repository used to verify that request users exist
+     * @param friendRequestValidator validator used for friend requests
+     * @param url the database JDBC URL
+     * @param user the database username
+     * @param password the database password
+     */
     public FriendRequestDBRepository(Repository<Long, User> userRepository, Validator<FriendRequest> friendRequestValidator, String url, String user, String password){
         this.url = url;
         this.user = user;
@@ -45,6 +60,18 @@ public class FriendRequestDBRepository implements PagingRepository<Long, FriendR
             FriendRequestStates status = FriendRequestStates.valueOf(resultSet.getString("status"));
             LocalDateTime dateTime = resultSet.getTimestamp("date").toLocalDateTime();
             return new FriendRequest(id,from,to,status,dateTime);
+        }
+        catch (SQLException e){
+            throw new RepositoryException("The column names couldn't be found!",e.getCause());
+        }
+    }
+    private DTOFriendRequest getTopDTOFriendRequest(ResultSet resultSet){
+        try {
+            Long userId = resultSet.getLong("from_id");
+            String firstName = resultSet.getString("first_name");
+            String lastName = resultSet.getString("last_name");
+            LocalDateTime dateTime = resultSet.getTimestamp("date").toLocalDateTime();
+            return new DTOFriendRequest(userId,firstName,lastName,dateTime);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -185,7 +212,9 @@ public class FriendRequestDBRepository implements PagingRepository<Long, FriendR
         if(findElement(new_element.getId()).isPresent()){
             return Optional.empty();
         }
-        friendRequestValidator.validate(new_element);
+        if(new_element.getId() > 0) {
+            friendRequestValidator.validate(new_element);
+        }
 
         String findSql = "INSERT INTO friend_requests(from_id,to_id,status,date) VALUES (?,?,?,?)";
         try(Connection connection = DriverManager.getConnection(url,user,password)){
@@ -199,7 +228,7 @@ public class FriendRequestDBRepository implements PagingRepository<Long, FriendR
                 return Optional.of(new_element);
             }
             catch (SQLException e){
-                throw new RepositoryException("The user ID's for this friendship don't exist!",e.getCause());
+                throw new ValidationException("The user ID's for this friendship don't exist!");
             }
         }
         catch (SQLException e){
@@ -231,7 +260,7 @@ public class FriendRequestDBRepository implements PagingRepository<Long, FriendR
                 return foundFriendRequest;
             }
             catch (SQLException e){
-                throw new RepositoryException("The user ID's for this friendship don't exist!",e.getCause());
+                throw new RepositoryException("Something went wrong!",e.getCause());
             }
         }
         catch (SQLException e){
@@ -272,11 +301,115 @@ public class FriendRequestDBRepository implements PagingRepository<Long, FriendR
                 return Optional.empty();
             }
             catch (SQLException e){
-                throw new RepositoryException("The user ID's for this friendship don't exist!",e.getCause());
+                throw new ValidationException("The user ID's for this friendship don't exist!");
             }
         }
         catch (SQLException e){
             throw new RepositoryException("The connection couldn't be formed!",e.getCause());
+        }
+    }
+
+    /**
+     * Finds pending friend requests received by a user.
+     *
+     * @param pageable the requested page and page size
+     * @param userId the receiving user's identifier
+     * @return a page of pending friend-request view objects
+     */
+    public Page<DTOFriendRequest> findUserFriendRequests(Pageable pageable, Long userId){
+        if(pageable == null){
+            throw new RepositoryException("The pageable object can't be null!",new InvalidParameterException());
+        }
+        if(userId == null){
+            throw new RepositoryException("The id can't be null!",new IllegalArgumentException());
+        }
+        pageableValidator.validate(pageable);
+        String sql = "SELECT * FROM friend_requests f INNER JOIN users u ON f.from_id=u.id WHERE f.to_id=? AND status='PENDING' ORDER BY f.id LIMIT ? OFFSET ?";
+        String sql2 = "SELECT COUNT(*) FROM friend_requests f INNER JOIN users u ON f.from_id=u.id WHERE f.to_id=? AND status='PENDING'";
+        try(Connection connection = DriverManager.getConnection(url,user,password)){
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            PreparedStatement countStatement = connection.prepareStatement(sql2);
+
+            preparedStatement.setLong(1,userId);
+            preparedStatement.setInt(2,pageable.getPageSize());
+            preparedStatement.setInt(3,pageable.getPageNumber() * pageable.getPageSize());
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            List<DTOFriendRequest> friendRequests = new ArrayList<>();
+
+            while(resultSet.next()){
+                friendRequests.add(getTopDTOFriendRequest(resultSet));
+            }
+            countStatement.setLong(1,userId);
+
+            ResultSet resultSetCount = countStatement.executeQuery();
+            int totalCount = 0;
+            if(resultSetCount.next()){
+                totalCount = resultSetCount.getInt(1);
+            }
+            return new Page<>(friendRequests,totalCount);
+        }
+        catch (SQLException e){
+            throw new RepositoryException("The connection to the database couldn't be formed!",e.getCause());
+        }
+    }
+
+    /**
+     * Finds friend requests on a requested page that satisfy a SQL condition.
+     *
+     * @param pageable the requested page and page size
+     * @param filter the SQL condition and its bound parameters
+     * @return a page of matching friend requests
+     */
+    @Override
+    public Page<FriendRequest> findFilteredOnPage(Pageable pageable, SQLCondition filter){
+        if(filter == null || Objects.equals(filter.getSQLCondition(), "")){
+            return findAllOnPage(pageable);
+        }
+        if(pageable == null){
+            throw new RepositoryException("The pageable object can't be null!",new InvalidParameterException());
+        }
+        pageableValidator.validate(pageable);
+        String sql = "SELECT * FROM friend_requests WHERE " + filter.getSQLCondition() + " ORDER BY id LIMIT ? OFFSET ?";
+        String sql2 = "SELECT COUNT(*) FROM friend_requests WHERE " + filter.getSQLCondition();
+        try(Connection connection = DriverManager.getConnection(url,user,password)){
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            List<Object> parameters = filter.getParameters();
+            int parameterSize = parameters.size();
+
+            PreparedStatement countStatement = connection.prepareStatement(sql2);
+
+            IntStream.range(1,parameterSize + 1).forEach(
+                    (index) -> {
+                        try {
+                            preparedStatement.setObject(index, parameters.get(index - 1));
+                            countStatement.setObject(index,parameters.get(index - 1));
+                        }
+                        catch (SQLException e) {
+                            throw new RepositoryException("Error at parameter setting!",e.getCause());
+                        }
+                    }
+            );
+
+            preparedStatement.setInt(parameterSize + 1,pageable.getPageSize());
+            preparedStatement.setInt(parameterSize + 2,pageable.getPageNumber() * pageable.getPageSize());
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            List<FriendRequest> friendRequests = new ArrayList<>();
+
+            while(resultSet.next()){
+                friendRequests.add(getTopFriendRequest(resultSet));
+            }
+
+            ResultSet resultSetCount = countStatement.executeQuery();
+            int totalCount = 0;
+            if(resultSetCount.next()){
+                totalCount = resultSetCount.getInt(1);
+            }
+            return new Page<>(friendRequests,totalCount);
+        }
+        catch (SQLException e){
+            throw new RepositoryException("The connection to the database couldn't be formed!",e.getCause());
         }
     }
 }

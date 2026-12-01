@@ -1,5 +1,6 @@
 package Service.FriendshipServices;
 
+import Controller.Observers.MVCObservable;
 import Domain.Objects.Friendship;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
@@ -18,7 +19,7 @@ import java.util.stream.IntStream;
 /**
  * This class provides operations for managing friendships and analyzing user communities.
  */
-public class BasicFriendshipService {
+public class BasicFriendshipService extends MVCObservable {
     protected final Repository<OrderedPair<Long>, Friendship> friendshipRepo;
     private final Repository<Long, User> userRepo;
 
@@ -50,6 +51,7 @@ public class BasicFriendshipService {
         if(optionalFriendship.isEmpty()){
             throw new ValidationException("The friendship already exists in the repository!");
         }
+        notifyObservers();
     }
 
     /**
@@ -62,6 +64,7 @@ public class BasicFriendshipService {
         if(friendshipRepo.deleteElement(new OrderedPair<>(friendId1,friendId2)).isEmpty()){
             throw new ValidationException("The ID's of the friends don't exist!");
         }
+        notifyObservers();
     }
 
     /**
@@ -85,6 +88,7 @@ public class BasicFriendshipService {
         catch (DateTimeParseException e){
             throw new ValidationException("The new data couldn't be parsed!(must be in ISO format)");
         }
+        notifyObservers();
     }
     private Map<Long,List<Long>> getAdjacencyList(){
         Map<Long,List<Long>> adjacencyList = new TreeMap<>();

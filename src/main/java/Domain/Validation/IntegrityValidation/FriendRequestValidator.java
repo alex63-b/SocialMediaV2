@@ -8,6 +8,9 @@ import Domain.Validation.Validator;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+/**
+ * Validates identifiers, status, and date values for friend requests.
+ */
 public class FriendRequestValidator implements Validator<FriendRequest> {
     private void validateId(Long id){
         if(id <= 0){

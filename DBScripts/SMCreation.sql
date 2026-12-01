@@ -21,3 +21,7 @@ CREATE TABLE IF NOT EXISTS friend_requests (
     date TIMESTAMP
 );
 SELECT id,first_name,last_name FROM friendships INNER JOIN users ON id1=users.id OR id2=users.id WHERE (id1=2 OR id2=2) AND NOT id=2 ORDER BY id;
+
+SELECT * FROM friend_requests;
+SELECT * FROM users;
+SELECT * FROM friend_requests f INNER JOIN users u ON f.to_id=u.id ORDER BY f.id;

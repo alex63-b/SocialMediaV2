@@ -23,7 +23,10 @@ public abstract class ConsoleMenu {
     protected final BasicUserService userService;
     protected final BasicFriendshipService friendshipService;
     /**
-     * This function prints the available menu options.
+     * Creates a console menu with the supplied user and friendship services.
+     *
+     * @param userService the service used for user operations
+     * @param friendshipService the service used for friendship operations
      */
     public ConsoleMenu(BasicUserService userService, BasicFriendshipService friendshipService){
         this.userService = userService;

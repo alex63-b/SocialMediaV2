@@ -1,6 +1,7 @@
 package Domain.Objects;
 
 import util.datatypes.OrderedPair;
+import util.utils;
 
 import java.time.LocalDateTime;
 
@@ -37,20 +38,8 @@ public class Friendship extends Entity<OrderedPair<Long>> {
      */
     @Override
     public String toString(){
-        String hour = Integer.toString(date.getHour());
-        if(date.getHour() < 10){
-            hour = "0" + hour;
-        }
-        String minute = Integer.toString(date.getMinute());
-        if(date.getMinute() < 10){
-            minute = "0" + minute;
-        }
-        String second = Integer.toString(date.getSecond());
-        if(date.getSecond() < 10){
-            second = "0" + second;
-        }
         return "Friendship between " + friend1.getName() + "(ID " + friend1.getId() + ") and " + friend2.getName() + "(ID " + friend2.getId() + ") started on the date "
-                + date.getDayOfMonth() + " " + date.getMonth() + " " + date.getYear() + ", at " + hour + ":" + minute + ":" + second + ";";
+                + utils.getNiceDateTime(date) + ";";
     }
 
     /**
