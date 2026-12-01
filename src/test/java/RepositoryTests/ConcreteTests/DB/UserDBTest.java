@@ -1,12 +1,15 @@
 package RepositoryTests.ConcreteTests.DB;
 
 import Domain.Objects.User;
-import Domain.Validation.UserValidator;
+import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Exceptions.RepositoryException;
+import Repository.Factory.DBRepositoryFactory;
+import Repository.Helpers.SQLCondition;
+import TestHelpers.ReloadHelper;
 import util.factory.PropertyFactory;
 import Repository.Factory.RepositoryFactory;
 import Repository.Helpers.DefaultFilters;
@@ -17,6 +20,7 @@ import util.paging.Page;
 import util.paging.Pageable;
 
 import java.sql.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -24,50 +28,26 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class UserDBTest {
-    private final static String url = "jdbc:postgresql://localhost:5432/SMTestDB";
-    private final static String user = "postgres";
-    private final static String password = "postgres";
+    private final static String configPath = "test_data/Resources/db_test.properties";
     @BeforeEach
     public void setUp(){
-        reloadDBData();
+        ReloadHelper.reloadDB(1);
     }
     @AfterEach
     public void tearDown(){
-        reloadDBData();
+        ReloadHelper.reloadDB(1);
     }
+    private UserDBRepository initializeRepository(){
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        DBRepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
+        factory.setProperties(propertyFactory.propertiesFromConfigFile(configPath));
 
-    private void reloadDBData(){
-        List<String> nameList = List.of("John Doe","Phil Smith","Luke Scott");
-        List<String> firstNameList = List.of("johndoe@gmail.com","philsmith@gmail.com","lukescott@gmail.com");
-        String insertSql = "INSERT INTO users(first_name,last_name) VALUES (?,?)";
-
-        try(Connection connection = DriverManager.getConnection(url,user,password)){
-            PreparedStatement statementDelete = connection.prepareStatement("DELETE FROM users");
-            statementDelete.executeUpdate();
-            PreparedStatement statementResetId = connection.prepareStatement("ALTER SEQUENCE users_id_seq RESTART WITH 1");
-            statementResetId.executeUpdate();
-            IntStream.range(0,3).forEach((i) -> {
-                try {
-                    PreparedStatement statement = connection.prepareStatement(insertSql);
-                    statement.setString(2, nameList.get(i));
-                    statement.setString(1, firstNameList.get(i));
-                    statement.executeUpdate();
-                }
-                catch (SQLException e){
-                    throw new RepositoryException("Something went wrong!",e.getCause());
-                }
-            });
-        }
-        catch (SQLException e){
-            throw new RepositoryException("Something went wrong!",e);
-        }
+        Validator<User> validator = new UserValidator();
+        return factory.createUserRepository(validator);
     }
     @Test
     void testLoad() {
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
+        Repository<Long, User> new_repo = initializeRepository();
 
         assertEquals(3,new_repo.size());
         if(new_repo.findElement(1L).isPresent() && new_repo.findElement(2L).isPresent() && new_repo.findElement(3L).isPresent()) {
@@ -83,7 +63,9 @@ public class UserDBTest {
     @Test
     void testStore() {
         PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
+        RepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
+        factory.setProperties(propertyFactory.propertiesFromConfigFile(configPath));
+
         Validator<User> validator = new UserValidator();
         Repository<Long, User> new_repo = factory.createUserRepository(validator);
 
@@ -97,10 +79,7 @@ public class UserDBTest {
     }
     @Test
     void testFindAll(){
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
+        Repository<Long, User> new_repo = initializeRepository();
 
         List<User> fullRepo = new_repo.findAll(DefaultFilters::filterTrue);
 
@@ -119,10 +98,7 @@ public class UserDBTest {
 
     @Test
     void testAdd(){
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
+        Repository<Long, User> new_repo = initializeRepository();
 
         User right_user = new User(4L,"Mike","Forge");
 
@@ -145,10 +121,7 @@ public class UserDBTest {
 
     @Test
     void testDelete(){
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
+        Repository<Long, User> new_repo = initializeRepository();
 
         Optional<User> test_user = new_repo.findElement(2L);
 
@@ -162,10 +135,7 @@ public class UserDBTest {
 
     @Test
     void testModify(){
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
+        Repository<Long, User> new_repo = initializeRepository();
 
         User new_user = new User(1L,"Mike","Loft");
         User wrong_user = new User(7L,"Mike","Loft");
@@ -185,14 +155,8 @@ public class UserDBTest {
     }
     @Test
     void testFindAllOnPage(){
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties"));
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
 
-        assertInstanceOf(UserDBRepository.class, new_repo);
-
-        UserDBRepository userRepo = (UserDBRepository) new_repo;
+        UserDBRepository userRepo = initializeRepository();
 
         assertThrows(RepositoryException.class, () -> userRepo.findAllOnPage(null));
         assertThrows(IllegalArgumentException.class, () -> userRepo.findAllOnPage(new Pageable(-1,-2)));
@@ -224,5 +188,32 @@ public class UserDBTest {
 
         assertEquals(1,users4.size());
         assertEquals("Phil Smith",users4.getFirst().getName());
+    }
+    @Test
+    void testFindFilteredOnPage(){
+        UserDBRepository userRepository = initializeRepository();
+
+        assertThrows(RepositoryException.class,() -> userRepository.findFilteredOnPage(null,new SQLCondition("ceva",null)));
+        assertThrows(IllegalArgumentException.class,() -> userRepository.findFilteredOnPage(new Pageable(-43,4),null));
+        Page<User> userPage1 = userRepository.findFilteredOnPage(new Pageable(0,4),null);
+
+        assertEquals(3,userPage1.getTotalNumberOfElements());
+
+        List<User> users1 = (List<User>) userPage1.getElementsOnPage();
+        assertEquals("John Doe",users1.getFirst().getName());
+        assertEquals("Phil Smith",users1.get(1).getName());
+        assertEquals("Luke Scott",users1.getLast().getName());
+
+        SQLCondition filter1 = new SQLCondition("last_name LIKE ?", new ArrayList<>(List.of("%Phil%")));
+        Page<User> userPage2 = userRepository.findFilteredOnPage(new Pageable(0,2),filter1);
+        assertEquals(1,userPage2.getTotalNumberOfElements());
+
+        List<User> users2 = (List<User>) userPage2.getElementsOnPage();
+        assertEquals("Phil Smith",users2.getFirst().getName());
+        assertEquals(2L,users2.getFirst().getId());
+
+        filter1.compose(new SQLCondition("last_name LIKE ?",new ArrayList<>(List.of("%Scott%"))));
+        Page<User> userPage3 = userRepository.findFilteredOnPage(new Pageable(0,2),filter1);
+        assertEquals(0,userPage3.getTotalNumberOfElements());
     }
 }

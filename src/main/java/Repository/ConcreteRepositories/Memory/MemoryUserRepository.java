@@ -4,7 +4,7 @@ import Domain.Objects.User;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.MemoryRepository;
-import Repository.AbstractRepositories.ObservableUserRepository;
+import Repository.Observer.ObservableUserRepository;
 import Repository.Exceptions.RepositoryException;
 import Repository.Observer.FriendshipObserver;
 

@@ -1,52 +1,56 @@
 package ServiceTests.UserServices;
 
 import Domain.Objects.User;
-import Domain.Validation.UserValidator;
+import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
+import Repository.Observer.ObservableUserRepository;
 import Repository.AbstractRepositories.Repository;
-import Repository.ConcreteRepositories.File.UserFileRepository;
-import Service.UserServices.BasicUserService;
+import Repository.Factory.FileRepositoryFactory;
+import Service.Factories.ConsoleServiceFactory;
 import Service.UserServices.ConsoleUserService;
+import TestHelpers.ReloadHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import util.datatypes.Pair;
+import util.factory.PropertyFactory;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BasicUserServiceTest {
-    String test_path = "test_data/Users/user_data.csv";
+    private static final String config_path = "test_data/Resources/test_config.properties";
     @BeforeEach
     public void setUp(){
-        reloadFile();
+        ReloadHelper.reloadFile();
     }
     @AfterEach
     public void tearDown(){
-        reloadFile();
+        ReloadHelper.reloadFile();
     }
-    private void reloadFile(){
-        try{
-            BufferedWriter writer = new BufferedWriter(new FileWriter(test_path));
-            writer.write("1,John Doe,johndoe@gmail.com\n" +
-                    "2,Phil Smith,philsmith@gmail.com\n" +
-                    "3,Luke Scott,lukescott@gmail.com");
-            writer.close();
-        }
-        catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+    private Pair<Repository<Long, User>, ConsoleUserService> initializeService(){
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        Properties properties = propertyFactory.propertiesFromConfigFile(config_path);
+        FileRepositoryFactory factory = FileRepositoryFactory.getFileRepositoryFactory();
+        factory.setProperties(properties);
+
+        Validator<User> userValidator = new UserValidator();
+
+        ObservableUserRepository user_repo = factory.createUserRepository(userValidator);
+
+        ConsoleServiceFactory serviceFactory = ConsoleServiceFactory.getConsoleServiceFactory();
+        serviceFactory.setProperties(properties);
+        return new Pair<>(user_repo,serviceFactory.createUserService(user_repo));
     }
     @Test
     void testAddUser() {
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> repo = new UserFileRepository(validator,test_path);
-        ConsoleUserService service = new ConsoleUserService(repo);
+        var initPair = initializeService();
+        Repository<Long, User> repo = initPair.getFirst();
+        ConsoleUserService service = initPair.getSecond();
 
         assertThrows(ValidationException.class,() -> service.addUser("Killie Davis",""));
 
@@ -59,12 +63,26 @@ public class BasicUserServiceTest {
             fail();
         }
     }
+    @Test
+    void testUpdateUser(){
+        var initPair = initializeService();
+        Repository<Long, User> userRepository = initPair.getFirst();
+        ConsoleUserService userService = initPair.getSecond();
 
+        assertThrows(ValidationException.class, () -> userService.updateUser(-1L,"ala","bala"));
+        assertThrows(ValidationException.class, () -> userService.updateUser(1L,"53131553131544151","bala"));
+
+        userService.updateUser(1L,"user","nou");
+        if(userRepository.findElement(1L).isPresent()) {
+            assertEquals("user", userRepository.findElement(1L).get().getName());
+            assertEquals("nou", userRepository.findElement(1L).get().getFirstName());
+        }
+    }
     @Test
     void testDeleteUser() {
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> repo = new UserFileRepository(validator,test_path);
-        ConsoleUserService service = new ConsoleUserService(repo);
+        var initPair = initializeService();
+        Repository<Long, User> repo = initPair.getFirst();
+        ConsoleUserService service = initPair.getSecond();
 
         assertThrows(ValidationException.class,() -> service.deleteUser(9L));
         service.deleteUser(2L);
@@ -73,9 +91,8 @@ public class BasicUserServiceTest {
     }
     @Test
     void searchByName(){
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> repo = new UserFileRepository(validator,test_path);
-        BasicUserService service = new BasicUserService(repo);
+        var initPair = initializeService();
+        ConsoleUserService service = initPair.getSecond();
 
         List<User> testList = service.searchByName("e");
         assertEquals(2,testList.size());

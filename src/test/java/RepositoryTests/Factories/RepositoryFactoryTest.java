@@ -1,10 +1,19 @@
 package RepositoryTests.Factories;
 
+import Domain.Objects.FriendRequest;
+import Domain.Objects.FriendRequestStates;
 import Domain.Objects.Friendship;
+import Domain.Validation.IntegrityValidation.FriendRequestValidator;
+import Repository.Observer.ObservableUserRepository;
+import Repository.Factory.DBRepositoryFactory;
+import Repository.Factory.FileRepositoryFactory;
+import Repository.Factory.MemoryRepositoryFactory;
+import Repository.Helpers.DefaultFilters;
+import TestHelpers.ReloadHelper;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
-import Domain.Validation.FriendshipValidator;
-import Domain.Validation.UserValidator;
+import Domain.Validation.IntegrityValidation.FriendshipValidator;
+import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.ConfigException;
@@ -14,9 +23,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,38 +32,22 @@ class RepositoryFactoryTest {
     private static final String user_path = "test_data/Users/user_data.csv";
     private static final String friendship_path = "test_data/Friendships/friendship_data.csv";
     private static final String config_path = "test_data/Resources/test_config.properties";
+    private static final String db_config_path = "test_data/Resources/db_test.properties";
+    private static final String memory_config_path = "test_data/Resources/memory_test.properties";
     @BeforeEach
     public void setUp(){
-        reloadFile();
+        ReloadHelper.reloadFile();
     }
     @AfterEach
     public void tearDown(){
-        reloadFile();
+        ReloadHelper.reloadFile();
     }
-    private void reloadFile(){
-        try{
-            BufferedWriter writer = new BufferedWriter(new FileWriter(user_path));
-            writer.write("1,John Doe,johndoe@gmail.com\n" +
-                    "2,Phil Smith,philsmith@gmail.com\n" +
-                    "3,Luke Scott,lukescott@gmail.com");
-            writer.close();
-        }
-        catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        try{
-            BufferedWriter writer = new BufferedWriter(new FileWriter(friendship_path));
-            writer.write("1,3,2025-12-13T17:02:22\n3,2,2024-07-01T21:03:24");
-            writer.close();
-        }
-        catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
+
     @Test
     void testCreateUserRepository() {
         PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile(config_path));
+        FileRepositoryFactory factory = FileRepositoryFactory.getFileRepositoryFactory();
+        factory.setProperties(propertyFactory.propertiesFromConfigFile(config_path));
 
         Validator<User> userValidator = new UserValidator();
         Repository<Long,User> fileRepo = factory.createUserRepository(userValidator);
@@ -69,20 +61,24 @@ class RepositoryFactoryTest {
         else{
             fail();
         }
+
+        MemoryRepositoryFactory memoryFactory = MemoryRepositoryFactory.getMemoryRepositoryFactory();
+        memoryFactory.setProperties(propertyFactory.propertiesFromConfigFile(memory_config_path));
+        Repository<Long,User> memoryRepository = memoryFactory.createUserRepository(userValidator);
+        assertEquals(0, memoryRepository.size());
     }
 
     @Test
     void testCreateFriendshipRepository() {
         PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        RepositoryFactory factory = new RepositoryFactory(propertyFactory.propertiesFromConfigFile(config_path));
+        FileRepositoryFactory factory = FileRepositoryFactory.getFileRepositoryFactory();
+        factory.setProperties(propertyFactory.propertiesFromConfigFile(config_path));
 
         Validator<User> userValidator = new UserValidator();
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
+        ObservableUserRepository userRepository = factory.createUserRepository(userValidator);
 
-        assertThrows(ConfigException.class,() -> factory.createFriendshipRepository(friendshipValidator));
-
-        Repository<Long,User> userRepository = factory.createUserRepository(userValidator);
-        Repository<OrderedPair<Long>,Friendship> friendshipFileRepo = factory.createFriendshipRepository(friendshipValidator);
+        Repository<OrderedPair<Long>,Friendship> friendshipFileRepo = factory.createFriendshipRepository(userRepository,friendshipValidator);
 
         assertEquals(2,friendshipFileRepo.size());
 
@@ -97,5 +93,65 @@ class RepositoryFactoryTest {
         userRepository.deleteElement(1L);
 
         assertEquals(1,friendshipFileRepo.size());
+
+        MemoryRepositoryFactory memoryFactory = MemoryRepositoryFactory.getMemoryRepositoryFactory();
+        memoryFactory.setProperties(propertyFactory.propertiesFromConfigFile(memory_config_path));
+
+        ObservableUserRepository memoryUserRepository = memoryFactory.createUserRepository(userValidator);
+        Repository<OrderedPair<Long>,Friendship> memoryFriendshipRepo = memoryFactory.createFriendshipRepository(memoryUserRepository,friendshipValidator);
+
+        assertEquals(0,memoryFriendshipRepo.size());
+    }
+
+    @Test
+    void testCreateFriendRequestRepository(){
+        ReloadHelper.reloadDB(3);
+
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        DBRepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
+        factory.setProperties(propertyFactory.propertiesFromConfigFile(db_config_path));
+
+        Validator<User> userValidator = new UserValidator();
+        Validator<FriendRequest> friendRequestValidator = new FriendRequestValidator();
+
+        Repository<Long,User> userRepository = factory.createUserRepository(userValidator);
+        Repository<Long,FriendRequest> friendRequestRepository = factory.createFriendRequestRepository(userRepository,friendRequestValidator);
+
+        assertEquals(3, friendRequestRepository.size());
+
+        List<FriendRequest> allFriendRequests = friendRequestRepository.findAll(DefaultFilters::filterTrue);
+
+        assertEquals(1L,allFriendRequests.getFirst().getFrom());
+        assertEquals(2L,allFriendRequests.getFirst().getTo());
+
+        assertEquals(1L,allFriendRequests.get(1).getFrom());
+        assertEquals(3L,allFriendRequests.get(1).getTo());
+
+        assertEquals(2L,allFriendRequests.getLast().getFrom());
+        assertEquals(3L,allFriendRequests.getLast().getTo());
+
+        assertEquals(FriendRequestStates.REJECTED,allFriendRequests.getFirst().getStatus());
+        assertEquals(FriendRequestStates.APPROVED,allFriendRequests.get(1).getStatus());
+        assertEquals(FriendRequestStates.APPROVED,allFriendRequests.getLast().getStatus());
+
+        assertEquals(LocalDateTime.parse("2024-07-13T15:02:22"),allFriendRequests.getFirst().getDate());
+    }
+    @Test
+    void testCreateIncompatibleFactories(){
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        RepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
+
+        assertThrows(ConfigException.class, () -> factory.setProperties(propertyFactory.propertiesFromConfigFile(config_path)));
+        assertThrows(ConfigException.class, () -> factory.setProperties(propertyFactory.propertiesFromConfigFile(memory_config_path)));
+
+        RepositoryFactory memoryFactory = MemoryRepositoryFactory.getMemoryRepositoryFactory();
+
+        assertThrows(ConfigException.class, () -> memoryFactory.setProperties(propertyFactory.propertiesFromConfigFile(db_config_path)));
+        assertThrows(ConfigException.class, () -> memoryFactory.setProperties(propertyFactory.propertiesFromConfigFile(config_path)));
+
+        RepositoryFactory fileFactory = FileRepositoryFactory.getFileRepositoryFactory();
+
+        assertThrows(ConfigException.class, () -> fileFactory.setProperties(propertyFactory.propertiesFromConfigFile(db_config_path)));
+        assertThrows(ConfigException.class, () -> fileFactory.setProperties(propertyFactory.propertiesFromConfigFile(memory_config_path)));
     }
 }

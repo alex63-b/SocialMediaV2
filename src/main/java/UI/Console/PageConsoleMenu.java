@@ -2,12 +2,16 @@ package UI.Console;
 
 import Domain.Objects.Friendship;
 import Domain.Objects.User;
+import Repository.DTO.DTOFriendship;
 import Service.FriendshipServices.BasicFriendshipService;
 import Service.FriendshipServices.PageFriendshipService;
 import Service.UserServices.BasicUserService;
 import Service.UserServices.PageUserService;
+import util.datatypes.Pair;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 
@@ -53,7 +57,7 @@ public class PageConsoleMenu extends ConsoleMenu{
             String option = "?";
             while (!Objects.equals(option, "q")) {
                 System.out.println("You are on page " + pageNumber);
-                List<User> users = uService.findOnPage(pageNumber);
+                List<User> users = (List<User>)uService.findOnPage(pageNumber).getElementsOnPage();
                 users.forEach(System.out::println);
                 option = "";
                 while(option.isEmpty()) {
@@ -101,7 +105,7 @@ public class PageConsoleMenu extends ConsoleMenu{
             String option = "?";
             while (!Objects.equals(option, "q")) {
                 System.out.println("You are on page " + pageNumber);
-                List<Friendship> friendships = fService.findOnPage(pageNumber);
+                List<Friendship> friendships = (List<Friendship>)fService.findOnPage(pageNumber).getElementsOnPage();
                 friendships.forEach(System.out::println);
                 option = "";
                 while(option.isEmpty()) {
@@ -150,8 +154,11 @@ public class PageConsoleMenu extends ConsoleMenu{
             String option = "?";
             while (!Objects.equals(option, "q")) {
                 System.out.println("You are on page " + pageNumber);
-                List<User> friendshipList = fService.getUserFriendships(idNumber,pageNumber);
-                friendshipList.forEach(System.out::println);
+                List<DTOFriendship> friendshipList = (List<DTOFriendship>) fService.getUserFriendships(idNumber,pageNumber).getElementsOnPage();
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
+                friendshipList.forEach((pair) -> {
+                    System.out.println(pair.getFriendFirstName() + ", friends from " + pair.getFriendshipDate().format(formatter));
+                });
                 option = "";
                 while(option.isEmpty()) {
                     System.out.println("Insert the next option: n(next page), p(previous page), or q(quit)");

@@ -1,7 +1,9 @@
 package Service.Factories;
 
+import Domain.Objects.FriendRequest;
 import Domain.Objects.Friendship;
 import Repository.Exceptions.RepositoryException;
+import Service.FriendRequestServices.PageFriendRequestService;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
 import Repository.AbstractRepositories.PagingRepository;
@@ -22,105 +24,26 @@ import java.util.function.Function;
 /**
  * Creates user and friendship services matching the repository configuration.
  */
-public class ServiceFactory {
-    private final Properties properties;
-    private final Map<ServiceType, Function<Repository<Long, User>, BasicUserService>> userServiceFactory;
-    private final Map<ServiceType, BiFunction<Repository<OrderedPair<Long>, Friendship>, Repository<Long,User>, BasicFriendshipService>> friendshipServiceFactory;
+public interface ServiceFactory<U extends Repository<Long, User>, F extends Repository<OrderedPair<Long>, Friendship>> {
+
     /**
-     * Creates a service factory from application properties.
-     *
-     * @param properties the application configuration
+     * This function sets the properties of the repository factory.
+     * @param newProperties a properties object, that are the new properties for the factory;
      */
-    public ServiceFactory(Properties properties){
-        this.properties = properties;
-        userServiceFactory = Map.of(
-                ServiceType.CONSOLE, (userRepository) -> {
-                    if(!(userRepository instanceof PagingRepository<Long, User>)){
-                        return new ConsoleUserService(userRepository);
-                    }
-                    else{
-                        throw new ConfigException("The service doesn't have the same type as the repository!");
-                    }
-                },
-                ServiceType.PAGE, (userRepository) -> {
-                    if(userRepository instanceof PagingRepository<Long, User>){
-                        try {
-                            if(properties.getProperty("db.pageSize") == null){
-                                throw new ConfigException("The page size doesn't exist in the configuration file!");
-                            }
-                            int pageSize = Integer.parseInt(properties.getProperty("db.pageSize"));
-                            if(pageSize <= 0){
-                                throw new ConfigException("The page size must be at least 1!");
-                            }
-                            return new PageUserService((PagingRepository<Long, User>) userRepository, pageSize);
-                        }
-                        catch (NumberFormatException e){
-                            throw new ConfigException("The page size must be a number!");
-                        }
-                    }
-                    else{
-                        throw new ConfigException("The service doesn't have the same type as the repository!");
-                    }
-                }
-        );
-        friendshipServiceFactory = Map.of(
-                ServiceType.CONSOLE, (friendshipRepository, userRepository) -> {
-                    if(!(friendshipRepository instanceof PagingRepository<OrderedPair<Long>, Friendship>)){
-                        return new ConsoleFriendshipService(friendshipRepository,userRepository);
-                    }
-                    else{
-                        throw new ConfigException("The service doesn't have the same type as the repository!");
-                    }
-                },
-                ServiceType.PAGE, (friendshipRepository, userRepository) -> {
-                    if(friendshipRepository instanceof PagingRepository<OrderedPair<Long>, Friendship>){
-                        try {
-                            if(properties.getProperty("db.pageSize") == null){
-                                throw new ConfigException("The page size doesn't exist in the configuration file!");
-                            }
-                            int pageSize = Integer.parseInt(properties.getProperty("db.pageSize"));
-                            if (pageSize <= 0) {
-                                throw new ConfigException("The page size must be at least 1!");
-                            }
-                            return new PageFriendshipService((PagingRepository<OrderedPair<Long>, Friendship>) friendshipRepository, userRepository, pageSize);
-                        }
-                        catch (NumberFormatException e){
-                            throw new ConfigException("The page size must be a number!");
-                        }
-                    }
-                    else{
-                        throw new ConfigException("The service doesn't have the same type as the repository!");
-                    }
-                }
-        );
-    }
+    void setProperties(Properties newProperties);
+
     /**
-     * Creates the user service compatible with the supplied repository.
-     *
-     * @param userRepo the user repository
-     * @return a console or paged user service
-     * @throws ConfigException if the repository and configured service types are incompatible
+     * This function creates a new user service with the given repository.
+     * @param userRepository a user repository, which has the data and operations needed for the user service.
+     * @return A new user service, which has the given repository.
      */
-    public BasicUserService createUserService(Repository<Long, User> userRepo){
-        ServiceType serviceType = ServiceType.CONSOLE;
-        if(userRepo instanceof PagingRepository<Long, User>){
-            serviceType = ServiceType.PAGE;
-        }
-        return userServiceFactory.get(serviceType).apply(userRepo);
-    }
+    BasicUserService createUserService(U userRepository);
+
     /**
-     * Creates the friendship service compatible with the supplied repositories.
-     *
-     * @param friendshipRepo the friendship repository
-     * @param userRepo       the user repository
-     * @return a console or paged friendship service
-     * @throws ConfigException if the repositories and configured service types are incompatible
+     * This function creates a new friendship service with the given repositories.
+     * @param friendshipRepository a friendship repository, which has the data and operations needed for the friendship service;
+     * @param userRepository a user repository, which has the users needed for the friendship service;
+     * @return A new friendship service, which uses the given user and friendship repositories.
      */
-    public BasicFriendshipService createFriendshipService(Repository<OrderedPair<Long>, Friendship> friendshipRepo, Repository<Long, User> userRepo){
-        ServiceType serviceType = ServiceType.CONSOLE;
-        if(friendshipRepo instanceof PagingRepository<OrderedPair<Long>, Friendship>){
-            serviceType = ServiceType.PAGE;
-        }
-        return friendshipServiceFactory.get(serviceType).apply(friendshipRepo, userRepo);
-    }
+    BasicFriendshipService createFriendshipService(F friendshipRepository, Repository<Long, User> userRepository);
 }

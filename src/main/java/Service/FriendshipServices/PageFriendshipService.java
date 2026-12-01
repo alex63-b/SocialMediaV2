@@ -2,12 +2,17 @@ package Service.FriendshipServices;
 
 import Domain.Objects.Friendship;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
+import Repository.DTO.DTOFriendRequest;
+import Repository.DTO.DTOFriendship;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
+import util.datatypes.Pair;
+import util.paging.Page;
 import util.paging.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -32,9 +37,9 @@ public class PageFriendshipService extends BasicFriendshipService{
      * @return A list of the friendships on that page.
      * @throws IllegalArgumentException if the page number is negative(shouldn't happen naturally)
      */
-    public List<Friendship> findOnPage(int pageNumber) throws IllegalArgumentException{
+    public Page<Friendship> findOnPage(int pageNumber) throws IllegalArgumentException{
         FriendshipDBRepository friendRepo = (FriendshipDBRepository) friendshipRepo;
-        return (List<Friendship>) friendRepo.findAllOnPage(new Pageable(pageNumber,pageSize)).getElementsOnPage();
+        return friendRepo.findAllOnPage(new Pageable(pageNumber,pageSize));
     }
 
     /**
@@ -45,8 +50,8 @@ public class PageFriendshipService extends BasicFriendshipService{
      * @throws IllegalArgumentException if the page number is negative(shouldn't happen naturally)
      */
 
-    public List<User> getUserFriendships(Long userId, int pageNumber){
+    public Page<DTOFriendship> getUserFriendships(Long userId, int pageNumber){
         FriendshipDBRepository friendRepo = (FriendshipDBRepository) friendshipRepo;
-        return (List<User>) friendRepo.findFriendsOnPage(userId, new Pageable(pageNumber,pageSize)).getElementsOnPage();
+        return friendRepo.findFriendsOnPage(userId, new Pageable(pageNumber,pageSize));
     }
 }

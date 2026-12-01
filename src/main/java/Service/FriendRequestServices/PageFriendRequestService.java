@@ -1,0 +1,136 @@
+package Service.FriendRequestServices;
+
+import Controller.Observers.MVCObservable;
+import Domain.Objects.FriendRequest;
+import Domain.Objects.FriendRequestStates;
+import Domain.Objects.Friendship;
+import Domain.Objects.User;
+import Domain.Validation.ValidationException;
+import Repository.AbstractRepositories.PagingFilteredRepository;
+import Repository.AbstractRepositories.PagingRepository;
+import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
+import Repository.DTO.DTOFriendRequest;
+import Repository.Helpers.SQLCondition;
+import util.datatypes.OrderedPair;
+import util.paging.Page;
+import util.paging.Pageable;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Paged service for displaying and processing friend requests.
+ */
+public class PageFriendRequestService extends MVCObservable {
+
+    private final FriendRequestDBRepository friendRequestRepository;
+    private final PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository;
+    private final PagingRepository<Long, User> userRepository;
+    private final int pageSize;
+
+    /**
+     * Creates a paged friend-request service.
+     *
+     * @param friendRequestRepository the friend-request repository
+     * @param friendshipRepository the friendship repository
+     * @param userRepository the user repository
+     * @param pageSize the number of requests displayed per page
+     */
+    public PageFriendRequestService(FriendRequestDBRepository friendRequestRepository, PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository, PagingRepository<Long, User> userRepository, int pageSize){
+        this.friendRequestRepository = friendRequestRepository;
+        this.friendshipRepository = friendshipRepository;
+        this.userRepository = userRepository;
+        this.pageSize = pageSize;
+    }
+
+    /**
+     * Finds pending friend requests for a user on the requested page.
+     *
+     * @param userId the receiving user's identifier
+     * @param pageNumber the zero-based page number
+     * @return the requested page of friend requests
+     */
+    public Page<DTOFriendRequest> showUserFriendRequests(Long userId, int pageNumber){
+        Pageable pageable = new Pageable(pageNumber,pageSize);
+        return friendRequestRepository.findUserFriendRequests(pageable,userId);
+    }
+
+    private void validateSend(Long idSender, Long idReceiver){
+        if(idSender.equals(idReceiver)){
+            throw new ValidationException("You cannot send a friend request to yourself!");
+        }
+        if(friendshipRepository.findElement(new OrderedPair<>(idSender,idReceiver)).isPresent()){
+            throw new ValidationException("You cannot send a friend request between two existing friends!");
+        }
+        List<SQLCondition> existingFriendRequests = List.of(new SQLCondition("from_id=? AND to_id=? AND status=?",new ArrayList<>(List.of(idSender,idReceiver,"PENDING"))),
+        new SQLCondition("from_id=? AND to_id=? AND status=?",new ArrayList<>(List.of(idReceiver,idSender,"PENDING"))));
+
+        Pageable firstEntry = new Pageable(0,1);
+        existingFriendRequests.forEach((condition) -> {
+            if(friendRequestRepository.findFilteredOnPage(firstEntry,condition).getTotalNumberOfElements() > 0){
+                throw new ValidationException("You cannot send another friend request to this person, as another pending one already exists!");
+            }
+        });
+    }
+    private FriendRequest getFriendRequest(Long idSender, Long idReceiver){
+        SQLCondition existingFriendRequest = new SQLCondition("from_id=? AND to_id=? AND status=?",new ArrayList<>(List.of(idSender,idReceiver,"PENDING")));
+        List<FriendRequest> friendRequests = (List<FriendRequest>) friendRequestRepository.findFilteredOnPage(new Pageable(0,1),
+                existingFriendRequest).getElementsOnPage();
+        if(friendRequests.isEmpty()){
+            throw new ValidationException("This friend request doesn't exist!");
+        }
+        return friendRequests.getFirst();
+    }
+
+    /**
+     * Sends a pending friend request if the users are eligible.
+     *
+     * @param idSender the sending user's identifier
+     * @param idReceiver the receiving user's identifier
+     * @throws ValidationException if the request is invalid or duplicates an existing request
+     */
+    public void sendFriendRequest(Long idSender, Long idReceiver){
+        validateSend(idSender,idReceiver);
+        FriendRequest newFriendRequest = new FriendRequest(-1L,idSender,idReceiver,FriendRequestStates.PENDING, LocalDateTime.now());
+        friendRequestRepository.addElement(newFriendRequest);
+        notifyObservers();
+    }
+
+    /**
+     * Accepts a pending friend request and creates a friendship.
+     *
+     * @param idSender the sending user's identifier
+     * @param idReceiver the receiving user's identifier
+     * @throws ValidationException if the request or one of its users does not exist
+     */
+    public void acceptFriendRequest(Long idSender, Long idReceiver){
+        FriendRequest friendRequest = getFriendRequest(idSender,idReceiver);
+        friendRequest.approve();
+        friendRequestRepository.modifyElement(friendRequest);
+        Optional<User> user1 = userRepository.findElement(idSender);
+        Optional<User> user2 = userRepository.findElement(idReceiver);
+        if(user1.isPresent() && user2.isPresent()){
+            friendshipRepository.addElement(new Friendship(user1.get(),user2.get(),LocalDateTime.now()));
+        }
+        else{
+            throw new ValidationException("Somehow the users in this friend request do not longer exist!");
+        }
+        notifyObservers();
+    }
+
+    /**
+     * Rejects a pending friend request.
+     *
+     * @param idSender the sending user's identifier
+     * @param idReceiver the receiving user's identifier
+     * @throws ValidationException if the pending request does not exist
+     */
+    public void rejectFriendRequest(Long idSender, Long idReceiver){
+        FriendRequest friendRequest = getFriendRequest(idSender,idReceiver);
+        friendRequest.reject();
+        friendRequestRepository.modifyElement(friendRequest);
+        notifyObservers();
+    }
+}

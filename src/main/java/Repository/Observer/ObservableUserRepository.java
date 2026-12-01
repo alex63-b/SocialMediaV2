@@ -1,12 +1,12 @@
-package Repository.AbstractRepositories;
+package Repository.Observer;
 
 import Domain.Objects.User;
-import Repository.Observer.FriendshipObserver;
+import Repository.AbstractRepositories.Repository;
 
 /**
  * This interface defines a user repository that notifies observers about changes.
  */
-public interface ObservableUserRepository extends Repository<Long, User>{
+public interface ObservableUserRepository extends Repository<Long, User> {
     /**
      * This function registers an observer to receive repository updates.
      * @param new_observer the observer to register;

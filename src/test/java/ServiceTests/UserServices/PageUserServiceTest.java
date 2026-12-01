@@ -1,14 +1,19 @@
 package ServiceTests.UserServices;
 
 import Domain.Objects.User;
-import Domain.Validation.UserValidator;
+import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
+import Repository.AbstractRepositories.PagingFilteredRepository;
+import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
+import Repository.Factory.DBRepositoryFactory;
 import Repository.Factory.RepositoryFactory;
+import Service.Factories.PageServiceFactory;
 import Service.Factories.ServiceFactory;
 import Service.UserServices.BasicUserService;
 import Service.UserServices.PageUserService;
+import TestHelpers.ReloadHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,72 +30,70 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PageUserServiceTest {
-    private final static String url = "jdbc:postgresql://localhost:5432/SMTestDB";
-    private final static String user = "postgres";
-    private final static String password = "postgres";
+    private final static String dbConfigPath = "test_data/Resources/db_test.properties";
     @BeforeEach
     public void setUp(){
-        reloadDBData();
+        ReloadHelper.reloadDB(1);
     }
     @AfterEach
     public void tearDown(){
-        reloadDBData();
+        ReloadHelper.reloadDB(1);
     }
 
-    private void reloadDBData(){
-        List<String> nameList = List.of("John Doe","Phil Smith","Luke Scott");
-        List<String> firstNameList = List.of("johndoe@gmail.com","philsmith@gmail.com","lukescott@gmail.com");
-        String insertSql = "INSERT INTO users(first_name,last_name) VALUES (?,?)";
+    private PageUserService initializeService(){
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        Properties properties = propertyFactory.propertiesFromConfigFile(dbConfigPath);
+        DBRepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
+        factory.setProperties(properties);
 
-        try(Connection connection = DriverManager.getConnection(url,user,password)){
-            PreparedStatement statementDelete = connection.prepareStatement("DELETE FROM users");
-            statementDelete.executeUpdate();
-            PreparedStatement statementResetId = connection.prepareStatement("ALTER SEQUENCE users_id_seq RESTART WITH 1");
-            statementResetId.executeUpdate();
-            IntStream.range(0,3).forEach((i) -> {
-                try {
-                    PreparedStatement statement = connection.prepareStatement(insertSql);
-                    statement.setString(2, nameList.get(i));
-                    statement.setString(1, firstNameList.get(i));
-                    statement.executeUpdate();
-                }
-                catch (SQLException e){
-                    throw new RepositoryException("Something went wrong!",e.getCause());
-                }
-            });
-        }
-        catch (SQLException e){
-            throw new RepositoryException("Something went wrong!",e);
-        }
+        Validator<User> validator = new UserValidator();
+        PagingFilteredRepository<Long, User> new_repo = factory.createUserRepository(validator);
+
+        PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
+        serviceFactory.setProperties(properties);
+        return serviceFactory.createUserService(new_repo);
     }
-
     @Test
     void findOnPage() {
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        Properties properties = propertyFactory.propertiesFromConfigFile("test_data/Resources/db_test.properties");
-        RepositoryFactory factory = new RepositoryFactory(properties);
-        Validator<User> validator = new UserValidator();
-        Repository<Long, User> new_repo = factory.createUserRepository(validator);
-
-        ServiceFactory serviceFactory = new ServiceFactory(properties);
-        BasicUserService userService = serviceFactory.createUserService(new_repo);
-
-        assertInstanceOf(PageUserService.class,userService);
-
-        PageUserService service = (PageUserService) userService;
+        PageUserService service = initializeService();
 
         assertThrows(IllegalArgumentException.class,() -> service.findOnPage(-14));
 
-        List<User> page1 = service.findOnPage(0);
+        List<User> page1 = (List<User>)service.findOnPage(0).getElementsOnPage();
         assertEquals(2,page1.size());
         assertEquals("John Doe",page1.getFirst().getName());
         assertEquals("Phil Smith",page1.getLast().getName());
 
-        List<User> page2 = service.findOnPage(1);
+        List<User> page2 = (List<User>)service.findOnPage(1).getElementsOnPage();
         assertEquals(1,page2.size());
         assertEquals("Luke Scott",page2.getFirst().getName());
 
-        List<User> page3 = service.findOnPage(2);
+        List<User> page3 = (List<User>)service.findOnPage(2).getElementsOnPage();
         assertEquals(0,page3.size());
+    }
+    @Test
+    void findNameOnPage(){
+        PageUserService service = initializeService();
+
+        assertThrows(IllegalArgumentException.class,() -> service.findNameOnPage(-14,"a"));
+
+        List<User> page1 = (List<User>)service.findNameOnPage(0,"e").getElementsOnPage();
+        assertEquals(2,page1.size());
+        assertEquals("John Doe",page1.getFirst().getName());
+        assertEquals("Luke Scott",page1.getLast().getName());
+
+        List<User> page2 = (List<User>)service.findNameOnPage(1,"e").getElementsOnPage();
+        assertEquals(0,page2.size());
+
+        List<User> page3 = (List<User>)service.findNameOnPage(0,"").getElementsOnPage();
+        assertEquals(2,page3.size());
+
+        assertEquals("John Doe",page3.getFirst().getName());
+        assertEquals("Phil Smith",page3.getLast().getName());
+
+        List<User> page4 = (List<User>)service.findNameOnPage(1,"").getElementsOnPage();
+        assertEquals(1,page4.size());
+
+        assertEquals("Luke Scott",page4.getFirst().getName());
     }
 }

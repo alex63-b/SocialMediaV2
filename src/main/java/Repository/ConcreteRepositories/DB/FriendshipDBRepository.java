@@ -1,20 +1,21 @@
 package Repository.ConcreteRepositories.DB;
 
 import Domain.Objects.Friendship;
-import Domain.Validation.PageableValidator;
+import Domain.Validation.IntegrityValidation.PageableValidator;
+import Repository.DTO.DTOFriendship;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
+import util.datatypes.Pair;
 import util.paging.Page;
 import util.paging.Pageable;
 
 import java.security.InvalidParameterException;
 import java.sql.*;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -65,6 +66,18 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
             String firstName = resultSet.getString("first_name");
             Long id = resultSet.getLong("id");
             return new User(id, name, firstName);
+        }
+        catch (SQLException e){
+            throw new RepositoryException("The column names couldn't be found!",e.getCause());
+        }
+    }
+    private DTOFriendship getTopDTOFriendship(ResultSet resultSet){
+        try {
+            String name = resultSet.getString("last_name");
+            String firstName = resultSet.getString("first_name");
+            Long id = resultSet.getLong("id");
+            LocalDateTime date = resultSet.getTimestamp("friendshipDate").toLocalDateTime();
+            return new DTOFriendship(id, name, firstName, date);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -295,7 +308,7 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
      * @return a page containing the user's friends
      * @throws RepositoryException if the user or pagination arguments are invalid
      */
-    public Page<User> findFriendsOnPage(Long userId, Pageable pageable){
+    public Page<DTOFriendship> findFriendsOnPage(Long userId, Pageable pageable){
         if(pageable == null){
             throw new RepositoryException("The pageable object can't be null!",new InvalidParameterException());
         }
@@ -304,7 +317,7 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
         }
         pageableValidator.validate(pageable);
 
-        String sql = "SELECT id,first_name,last_name FROM friendships INNER JOIN users ON id1=users.id OR id2=users.id " +
+        String sql = "SELECT id,first_name,last_name,friendshipdate FROM friendships INNER JOIN users ON id1=users.id OR id2=users.id " +
                 "WHERE (id1=? OR id2=?) AND NOT id=? ORDER BY id LIMIT ? OFFSET ?";
         String sql2 = "SELECT COUNT(*) FROM friendships INNER JOIN users ON id1=users.id OR id2=users.id " +
                 "WHERE (id1=? OR id2=?) AND NOT id=?";
@@ -317,9 +330,9 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
             preparedStatement.setInt(5,pageable.getPageNumber() * pageable.getPageSize());
             ResultSet resultSet = preparedStatement.executeQuery();
 
-            List<User> friends = new ArrayList<>();
+            List<DTOFriendship> friends = new ArrayList<>();
             while(resultSet.next()){
-                friends.add(getTopUser(resultSet));
+                friends.add(getTopDTOFriendship(resultSet));
             }
 
             PreparedStatement countStatement = connection.prepareStatement(sql2);

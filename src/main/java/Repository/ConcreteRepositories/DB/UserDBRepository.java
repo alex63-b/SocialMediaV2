@@ -1,11 +1,13 @@
 package Repository.ConcreteRepositories.DB;
 
 import Domain.Objects.User;
-import Domain.Validation.PageableValidator;
+import Domain.Validation.IntegrityValidation.PageableValidator;
 import Domain.Validation.Validator;
+import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
+import Repository.Helpers.SQLCondition;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -13,13 +15,15 @@ import java.security.InvalidParameterException;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 /**
  * This class stores users in a database and provides repository operations for them.
  */
-public class UserDBRepository implements Repository<Long, User>, PagingRepository<Long, User> {
+public class UserDBRepository implements PagingFilteredRepository<Long, User> {
     private final String url, user, password;
     private final Validator<User> userValidator;
     private final Validator<Pageable> pageableValidator;
@@ -242,6 +246,63 @@ public class UserDBRepository implements Repository<Long, User>, PagingRepositor
             }
 
             PreparedStatement countStatement = connection.prepareStatement(sql2);
+            ResultSet resultSetCount = countStatement.executeQuery();
+            int totalCount = 0;
+            if(resultSetCount.next()){
+                totalCount = resultSetCount.getInt(1);
+            }
+            return new Page<>(users,totalCount);
+        }
+        catch (SQLException e){
+            throw new RepositoryException("The connection to the database couldn't be formed!",e.getCause());
+        }
+    }
+    /**
+     * Finds users on a requested page that satisfy a SQL condition.
+     *
+     * @param pageable the requested page and page size
+     * @param filter the SQL condition and its bound parameters
+     * @return a page of matching users
+     */
+    public Page<User> findFilteredOnPage(Pageable pageable, SQLCondition filter){
+        if(filter == null || Objects.equals(filter.getSQLCondition(), "")){
+            return findAllOnPage(pageable);
+        }
+        if(pageable == null){
+            throw new RepositoryException("The pageable object can't be null!",new InvalidParameterException());
+        }
+        pageableValidator.validate(pageable);
+        String sql = "SELECT * FROM users WHERE " + filter.getSQLCondition() + " ORDER BY id LIMIT ? OFFSET ?";
+        String sql2 = "SELECT COUNT(*) FROM users WHERE " + filter.getSQLCondition();
+        try(Connection connection = DriverManager.getConnection(url,user,password)){
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            List<Object> parameters = filter.getParameters();
+            int parameterSize = parameters.size();
+
+            PreparedStatement countStatement = connection.prepareStatement(sql2);
+
+            IntStream.range(1,parameterSize + 1).forEach(
+                    (index) -> {
+                        try {
+                            preparedStatement.setObject(index, parameters.get(index - 1));
+                            countStatement.setObject(index,parameters.get(index - 1));
+                        }
+                        catch (SQLException e) {
+                            throw new RepositoryException("Error at parameter setting!",e.getCause());
+                        }
+                    }
+            );
+
+            preparedStatement.setInt(parameterSize + 1,pageable.getPageSize());
+            preparedStatement.setInt(parameterSize + 2,pageable.getPageNumber() * pageable.getPageSize());
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            List<User> users = new ArrayList<>();
+
+            while(resultSet.next()){
+                users.add(getTopUser(resultSet));
+            }
+
             ResultSet resultSetCount = countStatement.executeQuery();
             int totalCount = 0;
             if(resultSetCount.next()){

@@ -1,73 +1,69 @@
 package RepositoryTests.ConcreteTests.File;
 
 import Domain.Objects.Friendship;
+import Repository.Observer.ObservableUserRepository;
+import Repository.Factory.FileRepositoryFactory;
+import TestHelpers.ReloadHelper;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
-import Domain.Validation.FriendshipValidator;
-import Domain.Validation.UserValidator;
+import Domain.Validation.IntegrityValidation.FriendshipValidator;
+import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.File.FriendshipFileRepository;
-import Repository.ConcreteRepositories.File.UserFileRepository;
 import Repository.Helpers.DefaultFilters;
 import RepositoryTests.ConcreteTests.ConcreteRepoTestHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import util.datatypes.Pair;
+import util.factory.PropertyFactory;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class FriendshipFileRepositoryTest {
-    private static final String user_path = "test_data/Users/user_data.csv";
-    private static final String friendship_path = "test_data/Friendships/friendship_data.csv";
+    private static final String config_path = "test_data/Resources/test_config.properties";
     @BeforeEach
     public void setUp(){
-        reloadFile();
+        ReloadHelper.reloadFile();
     }
     @AfterEach
     public void tearDown(){
-        reloadFile();
+        ReloadHelper.reloadFile();
     }
-    private void reloadFile(){
-        try{
-            BufferedWriter writer = new BufferedWriter(new FileWriter("test_data/Friendships/friendship_data.csv"));
-            writer.write("1,3,2025-12-13T17:02:22\n3,2,2024-07-01T21:03:24");
-            writer.close();
-        }
-        catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        try{
-            BufferedWriter writer = new BufferedWriter(new FileWriter("test_data/Users/user_data.csv"));
-            writer.write("1,John Doe,johndoe@gmail.com\n" +
-                    "2,Phil Smith,philsmith@gmail.com\n" +
-                    "3,Luke Scott,lukescott@gmail.com");
-            writer.close();
-        }
-        catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+    private Pair<ObservableUserRepository, Repository<OrderedPair<Long>,Friendship>> initializeRepositories(){
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        Properties properties = propertyFactory.propertiesFromConfigFile(config_path);
+        FileRepositoryFactory factory = FileRepositoryFactory.getFileRepositoryFactory();
+        factory.setProperties(properties);
+
+        Validator<User> userValidator = new UserValidator();
+        Validator<Friendship> friendshipValidator = new FriendshipValidator();
+
+        ObservableUserRepository user_repo = factory.createUserRepository(userValidator);
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = factory.createFriendshipRepository(user_repo,friendshipValidator);
+
+        return new Pair<>(user_repo,friendship_repo);
     }
     @Test
     public void testLoad(){
-        Validator<User> userValidator = new UserValidator();
+        var initializationPair = initializeRepositories();
+
+        ObservableUserRepository user_repo = initializationPair.getFirst();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
+
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        UserFileRepository user_repo = new UserFileRepository(userValidator,user_path);
 
-        new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_1.csv");
-        new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_2.csv");
-        new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_3.csv");
-        new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_4.csv");
-        new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_5.csv");
-        new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_6.csv");
-
-        FriendshipFileRepository friendship_repo = new FriendshipFileRepository(user_repo,friendshipValidator,friendship_path);
+        assertDoesNotThrow(() -> new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_1.csv"));
+        assertDoesNotThrow(() -> new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_2.csv"));
+        assertDoesNotThrow(() -> new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_3.csv"));
+        assertDoesNotThrow(() -> new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_4.csv"));
+        assertDoesNotThrow(() -> new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_5.csv"));
+        assertDoesNotThrow(() -> new FriendshipFileRepository(user_repo,friendshipValidator,"test_data/Friendships/corrupted_friendship_6.csv"));
 
         Repository<OrderedPair<Long>, Friendship> empty_repo = new FriendshipFileRepository(user_repo,friendshipValidator,"a");
         assertEquals(0,empty_repo.size());
@@ -89,10 +85,16 @@ public class FriendshipFileRepositoryTest {
     }
     @Test
     public void testStore(){
+        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
+        Properties properties = propertyFactory.propertiesFromConfigFile(config_path);
+        FileRepositoryFactory factory = FileRepositoryFactory.getFileRepositoryFactory();
+        factory.setProperties(properties);
+
         Validator<User> userValidator = new UserValidator();
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        UserFileRepository user_repo = new UserFileRepository(userValidator,user_path);
-        FriendshipFileRepository friendship_repo = new FriendshipFileRepository(user_repo,friendshipValidator,friendship_path);
+
+        ObservableUserRepository user_repo = factory.createUserRepository(userValidator);
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = factory.createFriendshipRepository(user_repo,friendshipValidator);
 
         if(user_repo.findElement(1L).isPresent() && user_repo.findElement(2L).isPresent()) {
             friendship_repo.addElement(new Friendship(user_repo.findElement(1L).get(), user_repo.findElement(2L).get(), LocalDateTime.now()));
@@ -101,7 +103,7 @@ public class FriendshipFileRepositoryTest {
             fail();
         }
 
-        FriendshipFileRepository friendship_repo_2 = new FriendshipFileRepository(user_repo,friendshipValidator,friendship_path);
+        FriendshipFileRepository friendship_repo_2 = factory.createFriendshipRepository(user_repo,friendshipValidator);
 
         int length = 0;
         for(Friendship f : friendship_repo_2.findAll(DefaultFilters::filterTrue)){
@@ -112,10 +114,10 @@ public class FriendshipFileRepositoryTest {
     }
     @Test
     public void testCascadeDelete(){
-        Validator<User> userValidator = new UserValidator();
-        Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        UserFileRepository user_repo = new UserFileRepository(userValidator,user_path);
-        FriendshipFileRepository friendship_repo = new FriendshipFileRepository(user_repo,friendshipValidator,friendship_path);
+        var initializationPair = initializeRepositories();
+
+        ObservableUserRepository user_repo = initializationPair.getFirst();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
 
         user_repo.deleteElement(2L);
 
@@ -126,20 +128,20 @@ public class FriendshipFileRepositoryTest {
 
     @Test
     public void testCascadeModify(){
-        Validator<User> userValidator = new UserValidator();
-        Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        UserFileRepository user_repo = new UserFileRepository(userValidator,user_path);
-        FriendshipFileRepository friendship_repo = new FriendshipFileRepository(user_repo,friendshipValidator,friendship_path);
+        var initializationPair = initializeRepositories();
+
+        ObservableUserRepository user_repo = initializationPair.getFirst();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
 
         ConcreteRepoTestHelper.cascadeModify(user_repo,friendship_repo);
     }
 
     @Test
     public void testErrorAdd(){
-        Validator<User> userValidator = new UserValidator();
-        Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        UserFileRepository user_repo = new UserFileRepository(userValidator,user_path);
-        FriendshipFileRepository friendship_repo = new FriendshipFileRepository(user_repo,friendshipValidator,friendship_path);
+        var initializationPair = initializeRepositories();
+
+        ObservableUserRepository user_repo = initializationPair.getFirst();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
 
         ConcreteRepoTestHelper.errorAdd(user_repo,friendship_repo);
     }

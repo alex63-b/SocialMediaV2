@@ -1,8 +1,9 @@
 package Service.UserServices;
 
+import Controller.Observers.MVCObservable;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
-import Domain.Validation.UserValidator;
+import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
@@ -16,7 +17,7 @@ import java.util.Optional;
 /**
  * This class provides basic operations for managing users.
  */
-public class BasicUserService {
+public class BasicUserService extends MVCObservable {
     protected final Repository<Long, User> repository;
     private final Validator<User> validator;
     private Long nextID;
@@ -37,14 +38,14 @@ public class BasicUserService {
      */
     public BasicUserService(Repository<Long, User> repository){
         this.repository = repository;
-        this.validator = new UserValidator();/*.andThen((user) -> {
+        this.validator = new UserValidator().andThen((user) -> {
             if(!user.getName().matches("[a-zA-Z -]+")){
                 throw new ValidationException("The name must contain only letters!");
             }
             if(!user.getFirstName().matches("[a-zA-Z -]+")){
                 throw new ValidationException("The first name must contain only letters!");
             }
-        });*/
+        });
         nextID = 0L;
         setNextID();
     }
@@ -61,6 +62,7 @@ public class BasicUserService {
         validator.validate(new_user);
         repository.addElement(new_user);
         nextID += 1;
+        notifyObservers();
     }
 
     /**
@@ -70,9 +72,12 @@ public class BasicUserService {
      * @param firstName the new first name of the modified user;
      */
     public void updateUser(Long id, String name, String firstName){
+        User newUser = new User(id,name,firstName);
+        validator.validate(newUser);
         if(repository.modifyElement(new User(id,name,firstName)).isPresent()){
             throw new ValidationException("The user with this ID doesn't exist!");
         }
+        notifyObservers();
     }
 
     /**
@@ -84,6 +89,7 @@ public class BasicUserService {
         if(repository.deleteElement(id).isEmpty()){
             throw new ValidationException("No user with this ID exists, so it can't be erased!");
         }
+        notifyObservers();
     }
 
     /**

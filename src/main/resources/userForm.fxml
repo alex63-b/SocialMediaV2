@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.SocialMediaController"
+            stylesheets="@style.css"
+            prefWidth="1200" prefHeight="800">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+    <top>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets bottom="16"/></padding>
+            <Label text="User management" styleClass="title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Add user" styleClass="primary" onAction="#onAdd"/>
+            <Button fx:id="updateButton" text="Edit" onAction="#onUpdate"/>
+            <Button fx:id="deleteButton" text="Delete" styleClass="danger" onAction="#onDelete"/>
+        </HBox>
+    </top>
+    <center>
+        <HBox spacing = "10" alignment="CENTER_LEFT">
+            <VBox spacing="10" alignment="CENTER_LEFT">
+                <TableView fx:id="userTable">
+                    <placeholder><Label text="No users yet"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="userIdColumn" text="ID" prefWidth="100"/>
+                        <TableColumn sortable="false" fx:id="firstNameColumn" text="FIRST NAME" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="lastNameColumn" text="LAST NAME" prefWidth="180"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="previousUserButton" text="Previous" onAction="#onPreviousUser"/>
+                    <Button fx:id="nextUserButton" text="Next" onAction="#onNextUser"/>
+                    <Label fx:id="userPageLabel" styleClass="muted"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="10" alignment="CENTER_LEFT">
+                <TableView fx:id="friendshipTable">
+                    <placeholder><Label text="This user has no friends yet"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="friendIdColumn" text="ID" prefWidth="50"/>
+                        <TableColumn sortable="false" fx:id="friendFirstNameColumn" text="FIRST NAME" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="friendLastNameColumn" text="LAST NAME" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="dateColumn" text="DATE" prefWidth="180"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="previousFriendshipButton" text="Previous" onAction="#onPreviousFriendship"/>
+                    <Button fx:id="nextFriendshipButton" text="Next" onAction="#onNextFriendship"/>
+                    <Label fx:id="friendshipPageLabel" styleClass="muted"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="10" alignment="CENTER_LEFT">
+                <TableView fx:id="friendRequestTable">
+                    <placeholder><Label text="This user doesn't have any friend requests yet"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="fromIdColumn" text="ID" prefWidth="50"/>
+                        <TableColumn sortable="false" fx:id="fromFirstNameColumn" text="FIRST NAME" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="fromLastNameColumn" text="LAST NAME" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="friendRequestDateColumn" text="DATE" prefWidth="180"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="previousFriendRequestButton" text="Previous" onAction="#onPreviousFriendRequest"/>
+                    <Button fx:id="nextFriendRequestButton" text="Next" onAction="#onNextFriendRequest"/>
+                    <Label fx:id="friendRequestPageLabel" styleClass="muted"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </center>
+    <bottom>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets top="16"/></padding>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label text="Filter by last name:" styleClass="muted"/>
+            <TextField fx:id="nameFilterTextBox" styleClass="muted" onKeyTyped="#onModifyNameFilter"/>
+            <Button fx:id="unfriendButton" text="Unfriend user" onAction="#onUnfriend"/>
+            <Button fx:id="sendFriendRequestButton" text="Send friend request" onAction="#onSendFriendRequest"/>
+            <Button fx:id="acceptFriendRequestButton" text="Accept friend request" onAction="#onAcceptFriendRequest"/>
+            <Button fx:id="rejectFriendRequestButton" text="Reject friend request" onAction="#onRejectFriendRequest"/>
+        </HBox>
+    </bottom>
+</BorderPane>
