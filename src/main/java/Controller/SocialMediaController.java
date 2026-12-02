@@ -139,7 +139,7 @@ public class SocialMediaController implements MVCObserver {
         rejectFriendRequestButton.disableProperty().bind(friendRequestSelected);
 
         userTable.getSelectionModel().selectedItemProperty().addListener((observable, old_user, new_user) -> {
-            if(friendRequestMode){
+            if(friendRequestMode && new_user != null){
                 try {
                     friendRequestService.sendFriendRequest(selectedUser.getId(), new_user.getId());
                     friendRequestMode = false;
@@ -148,6 +148,7 @@ public class SocialMediaController implements MVCObserver {
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setContentText(e.getMessage());
                     alert.show();
+                    friendRequestMode = false;
                 }
             }
             if(!friendRequestMode) {
@@ -161,12 +162,13 @@ public class SocialMediaController implements MVCObserver {
         });
     }
 
-    @FXML
+
     /**
      * Applies the entered name filter and refreshes the user table.
      *
      * @param keyEvent the key event that triggered the filter
      */
+    @FXML
     public void onModifyNameFilter(KeyEvent keyEvent) {
         userPageNumber = 0;
         update();
@@ -188,118 +190,129 @@ public class SocialMediaController implements MVCObserver {
         }
     }
     
-    @FXML
+
     /**
      * Opens the form for creating a new user.
      */
+    @FXML
     public void onAdd(){
         openForm(null);
     }
 
-    @FXML
+
     /**
      * Opens the form for updating the selected user.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onUpdate(ActionEvent actionEvent) {
         openForm(selectedUser);
     }
 
-    @FXML
+
     /**
      * Deletes the selected user.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onDelete(ActionEvent actionEvent) {
         userService.deleteUser(selectedUser.getId());
         selectedUser = null;
         update();
     }
 
-    @FXML
+
     /**
      * Moves to the previous user page.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onPreviousUser(ActionEvent actionEvent) {
         userPageNumber -= 1;
         update();
     }
 
-    @FXML
+
     /**
      * Moves to the next user page.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onNextUser(ActionEvent actionEvent) {
         userPageNumber += 1;
         update();
     }
 
-    @FXML
+
     /**
      * Moves to the previous friendship page.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onPreviousFriendship(ActionEvent actionEvent) {
         friendshipPageNumber -= 1;
         updateFriendshipsTable();
     }
 
-    @FXML
+
     /**
      * Moves to the next friendship page.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onNextFriendship(ActionEvent actionEvent) {
         friendshipPageNumber += 1;
         updateFriendshipsTable();
     }
 
-    @FXML
+
     /**
      * Moves to the previous friend-request page.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onPreviousFriendRequest(ActionEvent actionEvent) {
         friendRequestPageNumber -= 1;
         updateFriendRequestsTable();
     }
 
-    @FXML
+
     /**
      * Moves to the next friend-request page.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onNextFriendRequest(ActionEvent actionEvent) {
         friendRequestPageNumber += 1;
         updateFriendRequestsTable();
     }
 
-    @FXML
+
     /**
      * Enables selection of the user who will receive a friend request.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onSendFriendRequest(ActionEvent actionEvent) {
         friendRequestMode = true;
     }
 
-    @FXML
+
     /**
      * Accepts the selected friend request.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onAcceptFriendRequest(ActionEvent actionEvent) {
         DTOFriendRequest friendRequest = friendRequestTable.getSelectionModel().getSelectedItem();
         if(friendRequest != null){
@@ -307,12 +320,13 @@ public class SocialMediaController implements MVCObserver {
         }
     }
 
-    @FXML
+
     /**
      * Rejects the selected friend request.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onRejectFriendRequest(ActionEvent actionEvent) {
         DTOFriendRequest friendRequest = friendRequestTable.getSelectionModel().getSelectedItem();
         if(friendRequest != null){
@@ -405,12 +419,13 @@ public class SocialMediaController implements MVCObserver {
         }
     }
 
-    @FXML
+
     /**
      * Removes the selected friendship.
      *
      * @param actionEvent the action that invoked the handler
      */
+    @FXML
     public void onUnfriend(ActionEvent actionEvent) {
         DTOFriendship selectedFriendship = friendshipTable.getSelectionModel().getSelectedItem();
         friendshipService.deleteFriendship(selectedFriendship.getFriendId(),selectedUser.getId());
