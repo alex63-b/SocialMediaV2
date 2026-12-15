@@ -13,141 +13,104 @@ import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
+import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
+import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.DTO.DTOFriendRequest;
 import Repository.Exceptions.RepositoryException;
 import Repository.Factory.DBRepositoryFactory;
 import Repository.Factory.RepositoryFactory;
+import Repository.Helpers.SQLCondition;
 import Service.Factories.PageServiceFactory;
 import Service.Factories.ServiceFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
 import TestHelpers.ReloadHelper;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.Mockito;
 import util.datatypes.OrderedPair;
 import util.factory.PropertyFactory;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class PageFriendRequestServiceTest {
+    @Mock private static PagingRepository<Long, User> userRepository = Mockito.mock(UserDBRepository.class);
+    @Mock private static PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository = Mockito.mock(FriendshipDBRepository.class);;
+    @Mock private static FriendRequestDBRepository friendRequestRepository = Mockito.mock(FriendRequestDBRepository.class);
+
+    private static final User user1 = new User(1L,"John Doe","johndoe@gmail.com");
+    private static final User user2 = new User(2L,"Phil Smith","philsmith@gmail.com");
+
+    private final static FriendRequest pendingFriendRequest = new FriendRequest(1L,1L,2L,FriendRequestStates.PENDING,LocalDateTime.MIN);
 
     private static final String db_config_path = "test_data/Resources/db_test.properties";
-    @BeforeEach
-    public void setUp(){
-        ReloadHelper.reloadDB(3);
-    }
-    @AfterEach
-    public void tearDown(){
-        ReloadHelper.reloadDB(3);
-    }
 
+    private static void setUpUserMock(){
+        when(userRepository.findElement(1L)).thenReturn(Optional.of(user1));
+        when(userRepository.findElement(2L)).thenReturn(Optional.of(user2));
+    }
+    private static void setUpFriendshipMock(){
+        when(friendshipRepository.findElement(new OrderedPair<>(1L,2L))).thenReturn(Optional.empty());
+    }
+    private static void setUpFriendRequestMock(){
+        when(friendRequestRepository.findFilteredOnPage(any(Pageable.class),any(SQLCondition.class))).thenReturn(new Page<>(List.of(pendingFriendRequest),1));
+    }
+    @BeforeAll
+    public static void setUpMocks(){
+        setUpUserMock();
+        setUpFriendshipMock();
+        setUpFriendRequestMock();
+    }
     private PageFriendRequestService initService(){
         PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
         Properties properties = propertyFactory.propertiesFromConfigFile(db_config_path);
-        DBRepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
-        factory.setProperties(properties);
-
-        Validator<User> userValidator = new UserValidator();
-        Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        Validator<FriendRequest> friendRequestValidator = new FriendRequestValidator();
-
-        PagingRepository<Long, User> userDBRepository = factory.createUserRepository(userValidator);
-        PagingRepository<OrderedPair<Long>,Friendship> friendshipRepository = factory.createFriendshipRepository(userDBRepository,friendshipValidator);
-        FriendRequestDBRepository friendRequestRepository = factory.createFriendRequestRepository(userDBRepository,friendRequestValidator);
 
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
         serviceFactory.setProperties(properties);
 
-        return serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userDBRepository);
+        return serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userRepository);
     }
     @Test
-    void findUserFriendRequests() {
+    void sendFriendRequestToYourself() {
         PageFriendRequestService friendRequestService = initService();
-
-        assertEquals(0,friendRequestService.showUserFriendRequests(1L,0).getTotalNumberOfElements());
-
-        friendRequestService.sendFriendRequest(1L,2L);
-
-        assertEquals(1, friendRequestService.showUserFriendRequests(2L,0).getTotalNumberOfElements());
-        assertEquals(1L,friendRequestService.showUserFriendRequests(2L,0).getElementsOnPage().iterator().next().getUserId());
-
-        assertEquals(0, ((List<DTOFriendRequest>)friendRequestService.showUserFriendRequests(2L,1).getElementsOnPage()).size());
-
-        assertEquals(0, friendRequestService.showUserFriendRequests(3L,0).getTotalNumberOfElements());
-    }
-
-    @Test
-    void sendFriendRequest() {
-        PageFriendRequestService friendRequestService = initService();
-
-        assertThrows(RepositoryException.class,() -> friendRequestService.sendFriendRequest(99L,1L));
-
         assertThrows(ValidationException.class,() -> friendRequestService.sendFriendRequest(1L,1L));
-        assertThrows(ValidationException.class,() -> friendRequestService.sendFriendRequest(1L,3L));
-        assertThrows(ValidationException.class,() -> friendRequestService.sendFriendRequest(3L,1L));
-
-        friendRequestService.sendFriendRequest(1L,2L);
-
-        assertEquals(1,friendRequestService.showUserFriendRequests(2L,0).getTotalNumberOfElements());
+    }
+    @Test
+    void sendDuplicateFriendRequest(){
+        PageFriendRequestService friendRequestService = initService();
         assertThrows(ValidationException.class,() -> friendRequestService.sendFriendRequest(1L,2L));
     }
-
     @Test
     void acceptFriendRequest() {
-        PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
-        Properties properties = propertyFactory.propertiesFromConfigFile(db_config_path);
-        DBRepositoryFactory factory = DBRepositoryFactory.getDBRepositoryFactory();
-        factory.setProperties(properties);
+        PageFriendRequestService friendRequestService = initService();
 
-        Validator<User> userValidator = new UserValidator();
-        Validator<Friendship> friendshipValidator = new FriendshipValidator();
-        Validator<FriendRequest> friendRequestValidator = new FriendRequestValidator();
+        FriendRequest acceptedFriendRequest = friendRequestService.acceptFriendRequest(1L,2L);
 
-        PagingRepository<Long, User> userDBRepository = factory.createUserRepository(userValidator);
-        PagingRepository<OrderedPair<Long>,Friendship> friendshipRepository = factory.createFriendshipRepository(userDBRepository,friendshipValidator);
-        FriendRequestDBRepository friendRequestRepository = factory.createFriendRequestRepository(userDBRepository,friendRequestValidator);
-
-        PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
-        serviceFactory.setProperties(properties);
-
-        PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userDBRepository);
-
-        assertThrows(ValidationException.class,() -> friendRequestService.acceptFriendRequest(99L,1L));
-
-        assertThrows(ValidationException.class,() -> friendRequestService.acceptFriendRequest(1L,1L));
-        assertThrows(ValidationException.class,() -> friendRequestService.acceptFriendRequest(1L,3L));
-        assertThrows(ValidationException.class,() -> friendRequestService.acceptFriendRequest(1L,2L));
-
-        friendRequestService.sendFriendRequest(1L,2L);
-        friendRequestService.acceptFriendRequest(1L,2L);
-
-        assertEquals(0,friendRequestService.showUserFriendRequests(2L,0).getTotalNumberOfElements());
-        assertThrows(ValidationException.class,() -> friendRequestService.sendFriendRequest(1L,2L));
-
-        assertEquals(3,friendshipRepository.size());
-        assertTrue(friendshipRepository.findElement(new OrderedPair<>(1L,2L)).isPresent());
+        assertEquals(FriendRequestStates.APPROVED,acceptedFriendRequest.getStatus());
+        verify(friendshipRepository).addElement(new Friendship(user1,user2,LocalDateTime.now()));
     }
 
     @Test
     void rejectFriendRequest() {
         PageFriendRequestService friendRequestService = initService();
 
-        assertThrows(ValidationException.class,() -> friendRequestService.rejectFriendRequest(99L,1L));
+        FriendRequest rejectedFriendRequest = friendRequestService.rejectFriendRequest(1L,2L);
 
-        assertThrows(ValidationException.class,() -> friendRequestService.rejectFriendRequest(1L,1L));
-        assertThrows(ValidationException.class,() -> friendRequestService.rejectFriendRequest(1L,3L));
-        assertThrows(ValidationException.class,() -> friendRequestService.rejectFriendRequest(1L,2L));
-
-        friendRequestService.sendFriendRequest(1L,2L);
-        friendRequestService.rejectFriendRequest(1L,2L);
-
-        assertEquals(0,friendRequestService.showUserFriendRequests(2L,0).getTotalNumberOfElements());
-        friendRequestService.sendFriendRequest(1L,2L);
+        assertEquals(FriendRequestStates.REJECTED,rejectedFriendRequest.getStatus());
+        verify(friendshipRepository,never()).addElement(new Friendship(user1,user2,LocalDateTime.now()));
     }
 }

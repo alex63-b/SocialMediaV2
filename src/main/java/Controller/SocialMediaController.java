@@ -11,6 +11,7 @@ import Repository.Exceptions.RepositoryException;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
 import Service.UserServices.PageUserService;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -32,6 +33,9 @@ import java.util.List;
  * Main JavaFX controller for users, friendships, friend requests, and paging.
  */
 public class SocialMediaController implements MVCObserver {
+
+
+
     private PageUserService userService = null;
     private PageFriendshipService friendshipService = null;
     private PageFriendRequestService friendRequestService = null;
@@ -47,9 +51,15 @@ public class SocialMediaController implements MVCObserver {
     private int pageSize = 0;
     private User selectedUser = null;
     private boolean friendRequestMode = false;
-
+    @FXML private Button selectUserButton;
     @FXML private Button updateButton;
     @FXML private Button deleteButton;
+
+    @FXML private TableView<User> selectedUserTable;
+    @FXML private TableColumn<User, Long> selectedUserIdColumn;
+    @FXML private TableColumn<User, String> selectedFirstNameColumn;
+    @FXML private TableColumn<User, String> selectedLastNameColumn;
+
     @FXML private TableView<User> userTable;
     @FXML private TableColumn<User, Long> userIdColumn;
     @FXML private TableColumn<User, String> firstNameColumn;
@@ -82,6 +92,7 @@ public class SocialMediaController implements MVCObserver {
 
     @FXML private TextField filterLabel;
 
+    @FXML private Button cancelFriendRequestButton;
     @FXML private Button unfriendButton;
     @FXML private Button sendFriendRequestButton;
     @FXML private Button acceptFriendRequestButton;
@@ -138,20 +149,23 @@ public class SocialMediaController implements MVCObserver {
         acceptFriendRequestButton.disableProperty().bind(friendRequestSelected);
         rejectFriendRequestButton.disableProperty().bind(friendRequestSelected);
 
+        cancelFriendRequestButton.setCancelButton(true);
+
         userTable.getSelectionModel().selectedItemProperty().addListener((observable, old_user, new_user) -> {
             if(friendRequestMode && new_user != null){
                 try {
                     friendRequestService.sendFriendRequest(selectedUser.getId(), new_user.getId());
-                    friendRequestMode = false;
                 }
                 catch (ValidationException | RepositoryException | IllegalArgumentException e) {
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setContentText(e.getMessage());
                     alert.show();
+                }
+                finally {
                     friendRequestMode = false;
                 }
             }
-            if(!friendRequestMode) {
+            if(!friendRequestMode && new_user != null) {
                 this.selectedUser = new_user;
 
                 friendshipPageNumber = 0;
@@ -219,8 +233,6 @@ public class SocialMediaController implements MVCObserver {
     @FXML
     public void onDelete(ActionEvent actionEvent) {
         userService.deleteUser(selectedUser.getId());
-        selectedUser = null;
-        update();
     }
 
 
@@ -232,7 +244,7 @@ public class SocialMediaController implements MVCObserver {
     @FXML
     public void onPreviousUser(ActionEvent actionEvent) {
         userPageNumber -= 1;
-        update();
+        updateUsersTable();
     }
 
 
@@ -244,7 +256,7 @@ public class SocialMediaController implements MVCObserver {
     @FXML
     public void onNextUser(ActionEvent actionEvent) {
         userPageNumber += 1;
-        update();
+        updateUsersTable();
     }
 
 
@@ -396,6 +408,7 @@ public class SocialMediaController implements MVCObserver {
     @Override
     public void update() {
         try {
+            selectedUser = null;
             updateUsersTable();
             updateFriendshipsTable();
             updateFriendRequestsTable();
@@ -429,5 +442,15 @@ public class SocialMediaController implements MVCObserver {
     public void onUnfriend(ActionEvent actionEvent) {
         DTOFriendship selectedFriendship = friendshipTable.getSelectionModel().getSelectedItem();
         friendshipService.deleteFriendship(selectedFriendship.getFriendId(),selectedUser.getId());
+    }
+
+    @FXML
+    public void onCancelFriendRequest(ActionEvent actionEvent) {
+
+    }
+
+    @FXML
+    public void onSelect(ActionEvent actionEvent) {
+
     }
 }

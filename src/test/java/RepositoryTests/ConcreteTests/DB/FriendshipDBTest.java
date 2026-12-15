@@ -14,7 +14,6 @@ import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
 import util.datatypes.Pair;
 import util.factory.PropertyFactory;
-import Repository.Factory.RepositoryFactory;
 import Repository.Helpers.DefaultFilters;
 import RepositoryTests.ConcreteTests.ConcreteRepoTestHelper;
 import org.junit.jupiter.api.AfterEach;
@@ -23,11 +22,9 @@ import org.junit.jupiter.api.Test;
 import util.paging.Page;
 import util.paging.Pageable;
 
-import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,7 +56,7 @@ public class FriendshipDBTest {
     @Test
     public void testLoad(){
         var pair = initFriendshipRepository();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.getFirst();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
 
         if(friendship_repo.findElement(new OrderedPair<>(1L,3L)).isPresent()) {
             assertEquals("John Doe", friendship_repo.findElement(new OrderedPair<>(1L, 3L)).get().getFriend1().getName());
@@ -107,8 +104,8 @@ public class FriendshipDBTest {
     @Test
     public void testCascadeDelete(){
         var pair = initFriendshipRepository();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.getFirst();
-        Repository<Long,User> user_repo = pair.getSecond();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
+        Repository<Long,User> user_repo = pair.second();
 
         ConcreteRepoTestHelper.cascadeDelete(user_repo,friendship_repo);
     }
@@ -116,8 +113,8 @@ public class FriendshipDBTest {
     @Test
     public void testCascadeModify(){
         var pair = initFriendshipRepository();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.getFirst();
-        Repository<Long,User> user_repo = pair.getSecond();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
+        Repository<Long,User> user_repo = pair.second();
 
         ConcreteRepoTestHelper.cascadeModify(user_repo,friendship_repo);
     }
@@ -125,8 +122,8 @@ public class FriendshipDBTest {
     @Test
     public void testErrorAdd(){
         var pair = initFriendshipRepository();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.getFirst();
-        Repository<Long,User> user_repo = pair.getSecond();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
+        Repository<Long,User> user_repo = pair.second();
 
         ConcreteRepoTestHelper.errorAdd(user_repo,friendship_repo);
     }
@@ -134,8 +131,8 @@ public class FriendshipDBTest {
     @Test
     public void testFindAllOnPage(){
         var pair = initFriendshipRepository();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.getFirst();
-        Repository<Long,User> user_repo = pair.getSecond();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
+        Repository<Long,User> user_repo = pair.second();
 
         assertInstanceOf(FriendshipDBRepository.class,friendship_repo);
 
@@ -174,7 +171,7 @@ public class FriendshipDBTest {
     @Test
     public void testFindFriendsOnPage(){
         var pair = initFriendshipRepository();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.getFirst();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
 
         assertInstanceOf(FriendshipDBRepository.class,friendship_repo);
 

@@ -23,7 +23,8 @@ application {
 }
 
 dependencies {
-    implementation("org.postgresql:postgresql:42.7.14")
+    testImplementation("org.mockito:mockito-core:5.+")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
