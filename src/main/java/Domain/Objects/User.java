@@ -8,6 +8,8 @@ import java.util.HashSet;
 public class User extends Entity<Long>{
     private final String name;
     private final String firstName;
+    private final String username;
+    private final String password;
 
     /**
      * This function creates a user with the specified ID, name, and first name.
@@ -15,10 +17,12 @@ public class User extends Entity<Long>{
      * @param name the user's name;
      * @param firstName the user's first name;
      */
-    public User(Long id, String name, String firstName){
+    public User(Long id, String name, String firstName, String username, String password){
         super(id);
         this.name = name;
         this.firstName = firstName;
+        this.username = username;
+        this.password = password;
     }
 
     /**
@@ -28,7 +32,7 @@ public class User extends Entity<Long>{
      *         {@code false} otherwise;
      */
     public boolean equalsEveryField(User user2){
-        return name.equals(user2.name) && firstName.equals(user2.getFirstName());
+        return name.equals(user2.name) && firstName.equals(user2.getFirstName()) && username.equals(user2.getUsername()) && password.equals(user2.getPassword());
     }
 
     /**
@@ -45,6 +49,22 @@ public class User extends Entity<Long>{
      */
     public String getFirstName() {
         return firstName;
+    }
+
+    /**
+     * This function returns the user's username.
+     * @return the user's username;
+     */
+    public String getUsername() {
+        return username;
+    }
+
+    /**
+     * This function returns the user's password.
+     * @return the user's password;
+     */
+    public String getPassword() {
+        return password;
     }
 
     /**

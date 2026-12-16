@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PageTest {
     @Test
     public void testInit(){
-        List<User> elements = List.of(new User(1L,"John","Doe"),new User(2L,"Phil","Smith"));
+        List<User> elements = List.of(new User(1L,"John","Doe","john","doe123"),new User(2L,"Phil","Smith","phil","smith123"));
         Page<User> new_page = new Page<>(elements,elements.size());
         assertEquals(elements,new_page.getElementsOnPage());
         assertEquals(elements.size(),new_page.getTotalNumberOfElements());

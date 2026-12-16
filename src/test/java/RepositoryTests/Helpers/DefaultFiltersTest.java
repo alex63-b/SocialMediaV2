@@ -13,8 +13,8 @@ class DefaultFiltersTest {
 
     @Test
     void filterTrue() {
-        User friend1 = new User(1L,"a","b");
-        User friend2 = new User(2L, "c","d");
+        User friend1 = new User(1L,"a","b","c","d");
+        User friend2 = new User(2L, "c","d","e","f");
         Friendship friendship = new Friendship(friend1,friend2, LocalDateTime.now());
         assertTrue(DefaultFilters.filterTrue(friend1));
         assertTrue(DefaultFilters.filterTrue(friend2));
@@ -23,8 +23,8 @@ class DefaultFiltersTest {
     }
     @Test
     void filterFalse() {
-        User friend1 = new User(1L,"a","b");
-        User friend2 = new User(2L, "c","d");
+        User friend1 = new User(1L,"a","b","c","d");
+        User friend2 = new User(2L, "c","d","e","f");
         Friendship friendship = new Friendship(friend1,friend2, LocalDateTime.now());
         assertFalse(DefaultFilters.filterFalse(friend1));
         assertFalse(DefaultFilters.filterFalse(friend2));

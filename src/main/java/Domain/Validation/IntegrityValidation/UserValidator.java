@@ -31,6 +31,39 @@ public class UserValidator implements Validator<User> {
     }
 
     /**
+     * This function checks that the first name is not empty.
+     * @param firstName the first name to validate;
+     * @throws ValidationException if the first name is empty;
+     */
+    private void validateFirstName(String firstName) throws ValidationException{
+        if(firstName.isEmpty()){
+            throw new ValidationException("The first name cannot be empty!");
+        }
+    }
+
+    /**
+     * This function checks that a username is not empty.
+     * @param username the username to validate;
+     * @throws ValidationException if the username is empty;
+     */
+    private void validateUsername(String username) throws ValidationException{
+        if(username.isEmpty()){
+            throw new ValidationException("The username cannot be empty!");
+        }
+    }
+
+    /**
+     * This function checks that a password is not empty.
+     * @param password the password to validate;
+     * @throws ValidationException if the password is empty;
+     */
+    private void validatePassword(String password) throws ValidationException{
+        if(password.isEmpty()){
+            throw new ValidationException("The password cannot be empty!");
+        }
+    }
+
+    /**
      * This function validates a user's ID, name, and first name.
      * @param user the user to validate;
      * @throws ValidationException if one or more of the user's fields are invalid;
@@ -53,7 +86,21 @@ public class UserValidator implements Validator<User> {
             error_builder.append('\n');
         }
         try{
-            validateName(user.getFirstName());
+            validateFirstName(user.getFirstName());
+        }
+        catch (ValidationException e){
+            error_builder.append(e.getMessage());
+            error_builder.append('\n');
+        }
+        try{
+            validateUsername(user.getUsername());
+        }
+        catch (ValidationException e){
+            error_builder.append(e.getMessage());
+            error_builder.append('\n');
+        }
+        try{
+            validatePassword(user.getPassword());
         }
         catch (ValidationException e){
             error_builder.append(e.getMessage());

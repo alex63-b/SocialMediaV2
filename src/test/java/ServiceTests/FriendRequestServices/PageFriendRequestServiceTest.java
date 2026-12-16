@@ -52,8 +52,8 @@ class PageFriendRequestServiceTest {
     @Mock private static PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository = Mockito.mock(FriendshipDBRepository.class);;
     @Mock private static FriendRequestDBRepository friendRequestRepository = Mockito.mock(FriendRequestDBRepository.class);
 
-    private static final User user1 = new User(1L,"John Doe","johndoe@gmail.com");
-    private static final User user2 = new User(2L,"Phil Smith","philsmith@gmail.com");
+    private static final User user1 = new User(1L,"John Doe","johndoe@gmail.com","john","doe123");
+    private static final User user2 = new User(2L,"Phil Smith","philsmith@gmail.com","john","doe123");
 
     private final static FriendRequest pendingFriendRequest = new FriendRequest(1L,1L,2L,FriendRequestStates.PENDING,LocalDateTime.MIN);
 

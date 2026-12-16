@@ -12,11 +12,15 @@ class UserValidatorTest {
     @Test
     void test_validate() {
         Validator<User> validator = new UserValidator();
-        User idError = new User(-34L,"John Smith","a@b.c");
+        User idError = new User(-34L,"John Smith","a@b.c","aa","aa");
         assertThrows(ValidationException.class,() -> validator.validate(idError));
-        User nameError = new User(34L,"","a@b.c");
+        User nameError = new User(34L,"","a@b.c","a","b");
         assertThrows(ValidationException.class,() -> validator.validate(nameError));
-        User perfect = new User(34L,"John Smith","a@b.c");
+        User usernameError = new User(34L,"John Smith","a@b.c","","b");
+        assertThrows(ValidationException.class,() -> validator.validate(usernameError));
+        User passwordError = new User(34L,"John Smith","a@b.c","a","");
+        assertThrows(ValidationException.class,() -> validator.validate(passwordError));
+        User perfect = new User(34L,"John Smith","a@b.c","a","b");
         validator.validate(perfect);
     }
     @Test
@@ -27,7 +31,7 @@ class UserValidatorTest {
                 throw new ValidationException("The name must contain only letters!");
             }
         });
-        User nameError = new User(34L,"X-Kee","bro");
+        User nameError = new User(34L,"X-Kee","bro","a","b");
         validator.validate(nameError);
         assertThrows(ValidationException.class,() -> strictValidator.validate(nameError));
     }

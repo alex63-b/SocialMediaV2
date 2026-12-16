@@ -38,11 +38,11 @@ public class UserFileRepository extends FileRepository<Long, User> implements Ob
     protected User lineToEntity(String line) throws ValidationException {
         String[] split = line.split(",");
         try {
-            if(split.length != 3){
+            if(split.length != 5){
                 throw new ValidationException("A line in the file has the wrong number of fields!");
             }
             Long id = Long.parseLong(split[0]);
-            return new User(id,split[1],split[2]);
+            return new User(id,split[1],split[2],split[3],split[4]);
         }
         catch (NumberFormatException e){
             throw new ValidationException("The ID in a line of the file is not valid!");
@@ -56,7 +56,7 @@ public class UserFileRepository extends FileRepository<Long, User> implements Ob
      */
     @Override
     protected String entityToLine(User entity) {
-        return entity.getId() + "," + entity.getName() + "," + entity.getFirstName() ;
+        return entity.getId() + "," + entity.getName() + "," + entity.getFirstName() + "," + entity.getUsername() + "," + entity.getPassword();
     }
 
     /**

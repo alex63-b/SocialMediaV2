@@ -45,8 +45,10 @@ public class UserDBRepository implements PagingFilteredRepository<Long, User> {
         try {
             String name = resultSet.getString("last_name");
             String firstName = resultSet.getString("first_name");
+            String username = resultSet.getString("username");
+            String password = resultSet.getString("password");
             Long id = resultSet.getLong("id");
-            return new User(id, name, firstName);
+            return new User(id, name, firstName, username, password);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -112,7 +114,9 @@ public class UserDBRepository implements PagingFilteredRepository<Long, User> {
             if(resultSet.next()){
                 String name = resultSet.getString("last_name");
                 String firstName = resultSet.getString("first_name");
-                return Optional.of(new User(id,name,firstName));
+                String username = resultSet.getString("username");
+                String password = resultSet.getString("password");
+                return Optional.of(new User(id,name,firstName,username,password));
             }
             return Optional.empty();
         }
@@ -138,15 +142,17 @@ public class UserDBRepository implements PagingFilteredRepository<Long, User> {
         }
         userValidator.validate(new_element);
         try(Connection connection = DriverManager.getConnection(url,user,password)){
-            PreparedStatement statement = connection.prepareStatement("INSERT INTO users(first_name, last_name) VALUES (?,?)");
+            PreparedStatement statement = connection.prepareStatement("INSERT INTO users(first_name, last_name, username, password) VALUES (?,?,?,?)");
             statement.setString(1,new_element.getFirstName());
             statement.setString(2,new_element.getName());
+            statement.setString(3,new_element.getUsername());
+            statement.setString(4,new_element.getPassword());
             try {
                 statement.executeUpdate();
                 return Optional.of(new_element);
             }
             catch (SQLException e) {
-                throw new RepositoryException("The names can't be null!",e.getCause());
+                throw new RepositoryException("This username was already taken by another user!",e.getCause());
             }
         }
         catch (SQLException e){

@@ -40,7 +40,7 @@ public class ConcreteRepoTestHelper {
             fail();
         }
 
-        userRepo.modifyElement(new User(2L,"Thor Odinson","thor@odinson.com"));
+        userRepo.modifyElement(new User(2L,"Thor Odinson","thor@odinson.com","thor","godofthunder"));
         if(friendshipRepo.findElement(new OrderedPair<>(3L,2L)).isPresent()) {
             assertEquals("Thor Odinson", friendshipRepo.findElement(new OrderedPair<>(3L, 2L)).get().getFriend1().getName());
         }
@@ -56,7 +56,7 @@ public class ConcreteRepoTestHelper {
             assertEquals(Optional.empty(),friendshipRepo.addElement(new Friendship(user3, user1, LocalDateTime.parse("2024-02-23T10:11:12"))));
             assertThrows(ValidationException.class, () -> friendshipRepo.addElement(new Friendship(user1, user1, LocalDateTime.parse("2024-02-23T10:11:12"))));
 
-            assertThrows(RepositoryException.class, () -> friendshipRepo.addElement(new Friendship(user3, new User(9L, "a", "b"), LocalDateTime.parse("2024-02-23T10:11:12"))));
+            assertThrows(RepositoryException.class, () -> friendshipRepo.addElement(new Friendship(user3, new User(9L, "a", "b","c","d"), LocalDateTime.parse("2024-02-23T10:11:12"))));
         }
         else{
             fail();

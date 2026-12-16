@@ -49,12 +49,16 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
             Long id1 = resultSet.getLong(4);
             String firstName1 = resultSet.getString(5);
             String name1 = resultSet.getString(6);
-            User user1 = new User(id1,name1,firstName1);
+            String username1 = resultSet.getString(7);
+            String password1 = resultSet.getString(8);
+            User user1 = new User(id1,name1,firstName1,username1,password1);
 
-            Long id2 = resultSet.getLong(7);
-            String firstName2 = resultSet.getString(8);
-            String name2 = resultSet.getString(9);
-            User user2 = new User(id2,name2,firstName2);
+            Long id2 = resultSet.getLong(9);
+            String firstName2 = resultSet.getString(10);
+            String name2 = resultSet.getString(11);
+            String username2 = resultSet.getString(12);
+            String password2 = resultSet.getString(13);
+            User user2 = new User(id2,name2,firstName2,username2,password2);
 
             LocalDateTime date = resultSet.getTimestamp("friendshipDate").toLocalDateTime();
             return new Friendship(user1,user2,date);
