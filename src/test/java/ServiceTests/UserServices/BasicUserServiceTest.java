@@ -52,9 +52,9 @@ public class BasicUserServiceTest {
         Repository<Long, User> repo = initPair.first();
         ConsoleUserService service = initPair.second();
 
-        assertThrows(ValidationException.class,() -> service.addUser("Killie Davis",""));
+        assertThrows(ValidationException.class,() -> service.addUser("Killie Davis","","","killie123"));
 
-        service.addUser("Killie Davis","killiedavis");
+        service.addUser("Killie Davis","killiedavis","killie123","eillik123");
         assertEquals(4,repo.size());
         if(repo.findElement(4L).isPresent()) {
             assertEquals("Killie Davis", repo.findElement(4L).get().getName());
@@ -69,13 +69,15 @@ public class BasicUserServiceTest {
         Repository<Long, User> userRepository = initPair.first();
         ConsoleUserService userService = initPair.second();
 
-        assertThrows(ValidationException.class, () -> userService.updateUser(-1L,"ala","bala"));
-        assertThrows(ValidationException.class, () -> userService.updateUser(1L,"53131553131544151","bala"));
+        assertThrows(ValidationException.class, () -> userService.updateUser(-1L,"ala","bala","ceva","altceva"));
+        assertThrows(ValidationException.class, () -> userService.updateUser(1L,"53131553131544151","bala","a","b"));
 
-        userService.updateUser(1L,"user","nou");
+        userService.updateUser(1L,"user","nou","locker","password");
         if(userRepository.findElement(1L).isPresent()) {
             assertEquals("user", userRepository.findElement(1L).get().getName());
             assertEquals("nou", userRepository.findElement(1L).get().getFirstName());
+            assertEquals("locker", userRepository.findElement(1L).get().getUsername());
+            assertEquals("password", userRepository.findElement(1L).get().getPassword());
         }
     }
     @Test

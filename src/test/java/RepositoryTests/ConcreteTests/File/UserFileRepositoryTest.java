@@ -48,6 +48,7 @@ class UserFileRepositoryTest {
 
         Properties newProperties = propertyFactory.propertiesFromConfigFile(empty_config_path);
         factory.setProperties(newProperties);
+
         Repository<Long, User> empty_repo = factory.createUserRepository(validator);
         assertEquals(0,empty_repo.size());
 
@@ -72,7 +73,7 @@ class UserFileRepositoryTest {
         Validator<User> validator = new UserValidator();
         Repository<Long, User> new_repo = factory.createUserRepository(validator);
 
-        new_repo.addElement(new User(4L,"Mike Forge","mikeforge@gmail.com"));
+        new_repo.addElement(new User(4L,"Mike Forge","mikeforge@gmail.com","mike","forge123"));
 
         Repository<Long, User> test_repo = factory.createUserRepository(validator);
         assertEquals(4,test_repo.size());

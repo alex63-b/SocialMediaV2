@@ -16,6 +16,12 @@
     <Label text="Last name" styleClass="muted" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
     <TextField fx:id="lastNameField" promptText="e.g. Doe" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
+    <Label text="Username" styleClass="muted" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+    <TextField fx:id="usernameField" promptText="e.g. johndoe123" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+    <Label text="Password" styleClass="muted" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+    <TextField fx:id="passwordField" promptText="e.g. 12345678" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
     <HBox spacing="10" alignment="CENTER_RIGHT" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2">
         <padding><Insets top="8"/></padding>
         <Button text="Cancel" cancelButton="true" onAction="#onCancel"/>

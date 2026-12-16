@@ -38,9 +38,9 @@ class ReportServiceTest {
     private static final LocalDateTime testDate = LocalDateTime.of(2026, Month.AUGUST,11,10,32,33);
     private static final String db_config_path = "test_data/Resources/db_test.properties";
 
-    private static final User user1 = new User(1L,"John Doe","johndoe@gmail.com");
-    private static final User user2 = new User(2L,"Phil Smith","philsmith@gmail.com");
-    private static final User user3 = new User(3L, "Luke Scott", "lukescott@gmail.com");
+    private static final User user1 = new User(1L,"John Doe","johndoe@gmail.com","john","doe123");
+    private static final User user2 = new User(2L,"Phil Smith","philsmith@gmail.com","phil","smith123");
+    private static final User user3 = new User(3L, "Luke Scott", "lukescott@gmail.com","luke","scott123");
 
     private static void setUpUserMocks(){
         Mockito.when(userRepository.findElement(1L)).thenReturn(Optional.of(user1));

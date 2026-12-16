@@ -17,9 +17,9 @@ public class ReloadHelper {
     public static void reloadFile(){
         try {
             BufferedWriter writer = new BufferedWriter(new FileWriter(user_path));
-            writer.write("1,John Doe,Macaroni\n" +
-                    "2,Phil Smith,Coulson\n" +
-                    "3,Luke Scott,Smithson");
+            writer.write("1,John Doe,Macaroni,john,doe123\n" +
+                    "2,Phil Smith,Coulson,phil,smith123\n" +
+                    "3,Luke Scott,Smithson,luke,scott123");
             writer.close();
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -39,6 +39,8 @@ public class ReloadHelper {
 
         List<String> nameList = List.of("John Doe","Phil Smith","Luke Scott");
         List<String> firstNameList = List.of("johndoe@gmail.com","philsmith@gmail.com","lukescott@gmail.com");
+        List<String> usernameList = List.of("johnfunny","philsad","lukecage");
+        List<String> passwordList = List.of("john123","phil456","luke789");
 
         List<Long> id1List = List.of(1L,2L);
         List<Long> id2List = List.of(3L,3L);
@@ -49,7 +51,7 @@ public class ReloadHelper {
         List<FriendRequestStates> friendRequestStates = List.of(FriendRequestStates.REJECTED,FriendRequestStates.APPROVED,FriendRequestStates.APPROVED);
         List<LocalDateTime> friendRequestDateList = List.of(LocalDateTime.parse("2024-07-13T15:02:22"),LocalDateTime.parse("2025-12-13T15:02:22"),LocalDateTime.parse("2024-07-01T19:03:24"));
 
-        String insertSql = "INSERT INTO users(first_name,last_name) VALUES (?,?)";
+        String insertSql = "INSERT INTO users(first_name,last_name,username,password) VALUES (?,?,?,?)";
         String friendshipSql = "INSERT INTO friendships(id1,id2,friendshipDate) VALUES (?,?,?)";
         String insertFriendRequestSql = "INSERT INTO friend_requests(from_id, to_id, status, date) VALUES (?,?,?,?)";
 
@@ -63,6 +65,8 @@ public class ReloadHelper {
                     PreparedStatement statement = connection.prepareStatement(insertSql);
                     statement.setString(2, nameList.get(i));
                     statement.setString(1, firstNameList.get(i));
+                    statement.setString(3,usernameList.get(i));
+                    statement.setString(4,passwordList.get(i));
                     statement.executeUpdate();
                 }
                 catch (SQLException e){

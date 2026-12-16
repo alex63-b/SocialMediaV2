@@ -12,6 +12,7 @@ import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
 import Service.ReportServices.ReportService;
 import Service.UserServices.PageUserService;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
@@ -28,6 +29,7 @@ import util.paging.Page;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +37,8 @@ import java.util.List;
  * Main JavaFX controller for users, friendships, friend requests, and paging.
  */
 public class SocialMediaController {
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
     private PageUserService userService = null;
     private PageFriendshipService friendshipService = null;
     private PageFriendRequestService friendRequestService = null;
@@ -73,7 +77,7 @@ public class SocialMediaController {
     @FXML private TableColumn<DTOFriendship, Long> friendIdColumn;
     @FXML private TableColumn<DTOFriendship, String> friendFirstNameColumn;
     @FXML private TableColumn<DTOFriendship, String> friendLastNameColumn;
-    @FXML private TableColumn<DTOFriendship, LocalDateTime> dateColumn;
+    @FXML private TableColumn<DTOFriendship, String> dateColumn;
 
     @FXML private Button previousFriendshipButton;
     @FXML private Button nextFriendshipButton;
@@ -84,7 +88,7 @@ public class SocialMediaController {
     @FXML private TableColumn<DTOFriendRequest, Long> fromIdColumn;
     @FXML private TableColumn<DTOFriendRequest, String> fromFirstNameColumn;
     @FXML private TableColumn<DTOFriendRequest, String> fromLastNameColumn;
-    @FXML private TableColumn<DTOFriendRequest, LocalDateTime> friendRequestDateColumn;
+    @FXML private TableColumn<DTOFriendRequest, String> friendRequestDateColumn;
 
     @FXML private Button previousFriendRequestButton;
     @FXML private Button nextFriendRequestButton;
@@ -92,7 +96,6 @@ public class SocialMediaController {
 
     @FXML private TextField filterLabel;
 
-    @FXML private Button cancelFriendRequestButton;
     @FXML private Button unfriendButton;
     @FXML private Button sendFriendRequestButton;
     @FXML private Button acceptFriendRequestButton;
@@ -131,18 +134,21 @@ public class SocialMediaController {
     @FXML
     private void initialize() {
         userIdColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        userIdColumn.setVisible(false);
         lastNameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         firstNameColumn.setCellValueFactory(new PropertyValueFactory<>("firstName"));
 
         friendIdColumn.setCellValueFactory(new PropertyValueFactory<>("friendId"));
+        friendIdColumn.setVisible(false);
         friendFirstNameColumn.setCellValueFactory(new PropertyValueFactory<>("friendFirstName"));
         friendLastNameColumn.setCellValueFactory(new PropertyValueFactory<>("friendLastName"));
-        dateColumn.setCellValueFactory(new PropertyValueFactory<>("friendshipDate"));
+        dateColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFriendshipDate().format(DATE_FORMAT)));
 
         fromIdColumn.setCellValueFactory(new PropertyValueFactory<>("userId"));
+        fromIdColumn.setVisible(false);
         fromFirstNameColumn.setCellValueFactory(new PropertyValueFactory<>("userFirstName"));
         fromLastNameColumn.setCellValueFactory(new PropertyValueFactory<>("userLastName"));
-        friendRequestDateColumn.setCellValueFactory(new PropertyValueFactory<>("friendRequestDate"));
+        friendRequestDateColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFriendRequestDate().format(DATE_FORMAT)));
 
         var userSelected = userTable.getSelectionModel().selectedItemProperty().isNull();
 
@@ -159,8 +165,6 @@ public class SocialMediaController {
 
         acceptFriendRequestButton.disableProperty().bind(friendRequestSelected);
         rejectFriendRequestButton.disableProperty().bind(friendRequestSelected);
-
-        cancelFriendRequestButton.setCancelButton(true);
 
         userTable.getSelectionModel().selectedItemProperty().addListener((observable, old_user, new_user) -> {
             if(friendRequestMode && new_user != null){

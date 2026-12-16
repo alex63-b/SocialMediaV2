@@ -15,10 +15,10 @@ class FriendshipValidatorTest {
     @Test
     public void testValidate(){
         Validator<Friendship> validator = new FriendshipValidator();
-        User[] new_users = {new User(2L,"John Doe","johndoe@gmail.com"),
-                new User(3L,"Luke Doe","lukedoe@gmail.com"),
-                new User(1L,"Final Doe","finaldoe@gmail.com")};
-        User errorUser = new User(-1L,"Glitchy","Gremlin");
+        User[] new_users = {new User(2L,"John Doe","johndoe@gmail.com","john","doe123"),
+                new User(3L,"Luke Doe","lukedoe@gmail.com","luke","doe123"),
+                new User(1L,"Final Doe","finaldoe@gmail.com","final","doe123")};
+        User errorUser = new User(-1L,"Glitchy","Gremlin","redalien","gr123");
         assertThrows(ValidationException.class,() -> validator.validate(new Friendship(new_users[0],new_users[0], LocalDateTime.now())));
         assertThrows(ValidationException.class,() -> validator.validate(new Friendship(new_users[1],new_users[0],
                 LocalDateTime.of(2027,12,31,10,3,45))));

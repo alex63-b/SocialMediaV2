@@ -6,6 +6,7 @@ import Domain.Validation.ValidationException;
 import Repository.AbstractRepositories.MemoryRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
+import Repository.Helpers.DefaultFilters;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,13 +15,12 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MemoryRepositoryTest {
-
+    private final static User[] new_users = {new User(2L,"John Doe","johndoe@gmail.com","john","doe123"),
+            new User(3L,"Luke Doe","lukedoe@gmail.com","luke","doe123"),
+            new User(1L,"Final Doe","finaldoe@gmail.com","final","doe123")};
     @Test
     void testFindAll(){
         Repository<Long, User> new_repo = new MemoryRepository<Long, User>(new UserValidator());
-        User[] new_users = {new User(2L,"John Doe","johndoe@gmail.com"),
-                new User(3L,"Luke Doe","lukedoe@gmail.com"),
-                new User(1L,"Final Doe","finaldoe@gmail.com")};
         for(User u : new_users){
             new_repo.addElement(u);
         }
@@ -44,7 +44,7 @@ class MemoryRepositoryTest {
 
     @Test
     void testFindElement() {
-        User new_user = new User(2L,"John Doe","johndoe@gmail.com");
+        User new_user = new User(2L,"John Doe","johndoe@gmail.com","john","doe123");
         Repository<Long, User> new_repo = new MemoryRepository<Long, User>(new UserValidator());
         new_repo.addElement(new_user);
         assertEquals(Optional.of(new_user),new_repo.findElement(2L));
@@ -54,8 +54,8 @@ class MemoryRepositoryTest {
 
     @Test
     void testAddElement() {
-        User new_user = new User(2L,"John Doe","johndoe@gmail.com");
-        User wrong_user = new User(3L,"John Doe","");
+        User new_user = new User(2L,"John Doe","johndoe@gmail.com","john","doe123");
+        User wrong_user = new User(3L,"John Doe","","john","doe123");
         Repository<Long, User> new_repo = new MemoryRepository<Long, User>(new UserValidator());
 
         assertEquals(Optional.of(new_user),new_repo.addElement(new_user));
@@ -76,34 +76,30 @@ class MemoryRepositoryTest {
     void testDeleteElement() {
         Repository<Long, User> new_repo = new MemoryRepository<Long, User>(new UserValidator());
 
-        User[] new_users = {new User(2L,"John Doe","johndoe@gmail.com"),
-                new User(3L,"Luke Doe","lukedoe@gmail.com")};
         for(User u : new_users){
             new_repo.addElement(u);
         }
         assertEquals(Optional.empty(),new_repo.deleteElement(null));
         assertEquals(Optional.of(new_users[0]),new_repo.deleteElement(2L));
 
-        Iterable<User> iter = new_repo.findAll((_) -> true);
+        Iterable<User> iter = new_repo.findAll(DefaultFilters::filterTrue);
 
         assertEquals(Optional.empty(),new_repo.findElement(2L));
-        assertEquals(Optional.of(iter.iterator().next()),new_repo.findElement(3L));
+        assertEquals(Optional.of(iter.iterator().next()),new_repo.findElement(1L));
     }
 
     @Test
     void testModifyElement() {
         Repository<Long, User> new_repo = new MemoryRepository<Long, User>(new UserValidator());
-        User[] new_users = {new User(2L,"John Doe","johndoe@gmail.com"),
-                new User(3L,"Luke Doe","lukedoe@gmail.com")};
         for(User u : new_users){
             new_repo.addElement(u);
         }
-        assertThrows(RepositoryException.class, () -> new_repo.modifyElement(new User(null,"Mike Doe","mikedoe@gmail.com")));
+        assertThrows(RepositoryException.class, () -> new_repo.modifyElement(new User(null,"Mike Doe","mikedoe@gmail.com","john","doe123")));
         assertThrows(RepositoryException.class, () -> new_repo.modifyElement(null));
-        User wrongUser = new User(1L,"Mike Doe","mikedoe@gmail.com");
+        User wrongUser = new User(5L,"Mike Doe","mikedoe@gmail.com","mike","doe123");
 
         assertEquals(Optional.of(wrongUser),new_repo.modifyElement(wrongUser));
-        new_repo.modifyElement(new User(2L,"Mike Doe","mikedoe@gmail.com"));
+        new_repo.modifyElement(new User(2L,"Mike Doe","mikedoe@gmail.com","mike","doe123"));
         if(new_repo.findElement(2L).isPresent()) {
             assertEquals("Mike Doe", new_repo.findElement(2L).get().getName());
         }

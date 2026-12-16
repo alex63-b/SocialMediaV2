@@ -59,8 +59,8 @@ public class BasicUserService extends MVCObservable<EntityChangeEvent<User>> {
      * @throws ValidationException if either user name field is empty;
      * @throws RepositoryException if the user cannot be added to the repository;
      */
-    public void addUser(String name, String firstName) {
-        User new_user = new User(nextID,name,firstName);
+    public void addUser(String name, String firstName, String username, String password) {
+        User new_user = new User(nextID,name,firstName,username,password);
         validator.validate(new_user);
         repository.addElement(new_user);
         nextID += 1;
@@ -73,8 +73,8 @@ public class BasicUserService extends MVCObservable<EntityChangeEvent<User>> {
      * @param name the new name of the modified user;
      * @param firstName the new first name of the modified user;
      */
-    public void updateUser(Long id, String name, String firstName){
-        User newUser = new User(id,name,firstName);
+    public void updateUser(Long id, String name, String firstName, String username, String password){
+        User newUser = new User(id,name,firstName,username,password);
         validator.validate(newUser);
         Optional<User> oldUser = repository.findElement(id);
         if(oldUser.isPresent()) {

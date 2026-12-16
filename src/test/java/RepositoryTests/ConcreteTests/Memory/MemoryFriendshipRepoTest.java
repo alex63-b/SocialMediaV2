@@ -33,9 +33,9 @@ public class MemoryFriendshipRepoTest {
         factory.setProperties(properties);
 
         ObservableUserRepository userRepo = factory.createUserRepository(validator);
-        userRepo.addElement(new User(1L,"John Doe","johndoe@gmail.com"));
-        userRepo.addElement(new User(2L,"Phil Smith","philsmith@gmail.com"));
-        userRepo.addElement(new User(3L,"Luke Scott","lukescott@gmail.com"));
+        userRepo.addElement(new User(1L,"John Doe","johndoe@gmail.com","john","doe123"));
+        userRepo.addElement(new User(2L,"Phil Smith","philsmith@gmail.com","phil","smith123"));
+        userRepo.addElement(new User(3L,"Luke Scott","lukescott@gmail.com","luke","scott123"));
         return userRepo;
     }
     private MemoryRepository<OrderedPair<Long>,Friendship> createFriendshipRepo(Validator<Friendship> validator, ObservableUserRepository userRepo){

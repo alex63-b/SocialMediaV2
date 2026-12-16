@@ -69,7 +69,7 @@ public class UserDBTest {
         Validator<User> validator = new UserValidator();
         Repository<Long, User> new_repo = factory.createUserRepository(validator);
 
-        new_repo.addElement(new User(4L,"Mike Forge","mikeforge@gmail.com"));
+        new_repo.addElement(new User(4L,"Mike Forge","mikeforge@gmail.com","mike","forge123"));
 
         Repository<Long,User> test_repo = factory.createUserRepository(validator);
         assertEquals(4,test_repo.size());
@@ -100,10 +100,12 @@ public class UserDBTest {
     void testAdd(){
         Repository<Long, User> new_repo = initializeRepository();
 
-        User right_user = new User(4L,"Mike","Forge");
+        User right_user = new User(4L,"Mike","Forge","mike","forge123");
+        User bad_username_user = new User(9L,"Mike","Scott","mike","scott123");
 
         assertEquals(Optional.of(right_user),new_repo.addElement(right_user));
         assertEquals(4,new_repo.size());
+        assertThrows(RepositoryException.class,() -> new_repo.addElement(bad_username_user));
 
         if(new_repo.findElement(4L).isPresent()) {
             assertEquals(right_user, new_repo.findElement(4L).get());
@@ -112,7 +114,7 @@ public class UserDBTest {
             fail();
         }
 
-        User wrong_user = new User(9L,"John Doe","");
+        User wrong_user = new User(9L,"John Doe","","john","doe123");
 
         assertThrows(ValidationException.class,() -> new_repo.addElement(wrong_user));
         assertThrows(RepositoryException.class,() -> new_repo.addElement(null));
@@ -137,11 +139,11 @@ public class UserDBTest {
     void testModify(){
         Repository<Long, User> new_repo = initializeRepository();
 
-        User new_user = new User(1L,"Mike","Loft");
-        User wrong_user = new User(7L,"Mike","Loft");
+        User new_user = new User(1L,"Mike","Loft","mike","loft123");
+        User wrong_user = new User(7L,"Mike","Loft","mike","loft123");
 
         assertThrows(RepositoryException.class,() -> new_repo.modifyElement(null));
-        assertThrows(ValidationException.class,() -> new_repo.modifyElement(new User(-2L,"a","b")));
+        assertThrows(ValidationException.class,() -> new_repo.modifyElement(new User(-2L,"a","b","c","d")));
 
         assertTrue(new_repo.modifyElement(new_user).isEmpty());
         assertEquals(Optional.of(wrong_user),new_repo.modifyElement(wrong_user));

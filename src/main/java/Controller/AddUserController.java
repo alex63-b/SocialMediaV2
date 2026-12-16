@@ -16,6 +16,8 @@ import util.event.Event;
  * JavaFX controller for creating a new user or updating an existing one.
  */
 public class AddUserController {
+    @FXML private TextField passwordField;
+    @FXML private TextField usernameField;
     @FXML private TextField firstNameField;
     @FXML private TextField lastNameField;
 
@@ -50,10 +52,10 @@ public class AddUserController {
     private void onSave(ActionEvent actionEvent) {
         try {
             if (oldUser == null) {
-                userService.addUser(lastNameField.getText(),firstNameField.getText());
+                userService.addUser(lastNameField.getText(),firstNameField.getText(),usernameField.getText(),passwordField.getText());
             }
             else {
-                userService.updateUser(oldUser.getId(),lastNameField.getText(),firstNameField.getText());
+                userService.updateUser(oldUser.getId(),lastNameField.getText(),firstNameField.getText(),usernameField.getText(),passwordField.getText());
             }
             close();
         }

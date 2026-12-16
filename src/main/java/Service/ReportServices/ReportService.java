@@ -8,6 +8,7 @@ import Domain.Validation.ValidationException;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.Helpers.DefaultFilters;
+import Repository.Helpers.DefaultSuppliers;
 import Service.Records.FriendCountRecord;
 import Service.Records.FriendDateRecord;
 import Service.Records.FriendRequestStatusCountRecord;
@@ -15,6 +16,7 @@ import Service.Records.NewFriendMonthRecord;
 import util.datatypes.OrderedPair;
 import util.datatypes.Pair;
 
+import javax.swing.*;
 import javax.swing.tree.TreePath;
 import java.time.LocalDateTime;
 import java.time.Month;
@@ -87,9 +89,17 @@ public class ReportService {
      * @return the top users by direct friendship count
      */
     public List<FriendCountRecord> getTopUsersByFriendCount(int numberOfUsers){
-        return friendshipRepository.findAll(DefaultFilters::filterTrue).stream()
+        Set<Map.Entry<User,Long>> defaultUserCounts = userRepository.findAll(DefaultFilters::filterTrue).stream()
+                .collect(Collectors.groupingBy(user -> user, Collectors.summingLong(DefaultSuppliers::get0)))
+                .entrySet();
+        List<Friendship> friendships = friendshipRepository.findAll(DefaultFilters::filterTrue);
+        Set<Map.Entry<User,Long>> existingUserCounts = new HashSet<>(friendships.stream()
                 .flatMap(friendship -> Stream.of(friendship.getFriend1(), friendship.getFriend2()))
-                .collect(Collectors.groupingBy((friendship) -> friendship,Collectors.counting()))
+                .collect(Collectors.groupingBy(user -> user, Collectors.counting()))
+                .entrySet());
+        existingUserCounts.addAll(defaultUserCounts);
+        return existingUserCounts.stream()
+                .collect(Collectors.groupingBy(Map.Entry::getKey,Collectors.summingLong(Map.Entry::getValue)))
                 .entrySet().stream()
                 .map(entry -> new FriendCountRecord(entry.getKey().getFirstName(), entry.getKey().getName(), entry.getValue()))
                 .sorted(Comparator.comparingLong(FriendCountRecord::friendCount).reversed().thenComparing(FriendCountRecord::lastName).thenComparing(FriendCountRecord::firstName))
@@ -136,15 +146,14 @@ public class ReportService {
      */
     public List<FriendRequestStatusCountRecord> getFriendRequestStateCount(){
         Set<Map.Entry<FriendRequestStates,Long>> initialEntries = Arrays.stream(FriendRequestStates.values())
-                .collect(Collectors.groupingBy(state -> state,Collectors.summingLong(_ -> 0L)))
+                .collect(Collectors.groupingBy(state -> state,Collectors.summingLong(DefaultSuppliers::get0)))
                 .entrySet();
         Set<Map.Entry<FriendRequestStates,Long>> friendStates = new HashSet<>(friendRequestRepository.findAll(DefaultFilters::filterTrue).stream()
                 .collect(Collectors.groupingBy(FriendRequest::getStatus,Collectors.counting()))
                 .entrySet());
         friendStates.addAll(initialEntries);
         return friendStates.stream()
-                .map(entry -> new FriendRequestStatusCountRecord(entry.getKey(),entry.getValue()))
-                .collect(Collectors.groupingBy(FriendRequestStatusCountRecord::status,Collectors.summingLong(FriendRequestStatusCountRecord::count)))
+                .collect(Collectors.groupingBy(Map.Entry::getKey,Collectors.summingLong(Map.Entry::getValue)))
                 .entrySet().stream().map(entry -> new FriendRequestStatusCountRecord(entry.getKey(),entry.getValue()))
                 .sorted(Comparator.comparingLong(FriendRequestStatusCountRecord::count))
                 .toList();

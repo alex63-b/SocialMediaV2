@@ -56,12 +56,16 @@ public abstract class ConsoleMenu {
 
     private void addUser(){
         try {
-            String name,firstName;
+            String name,firstName,username,password;
             System.out.println("Enter the name of the new user: ");
             name = read.readLine();
             System.out.println("Enter the first name of the new user: ");
             firstName = read.readLine();
-            userService.addUser(name,firstName);
+            System.out.println("Enter the username of the new user: ");
+            username = read.readLine();
+            System.out.println("Enter the password of the new user: ");
+            password = read.readLine();
+            userService.addUser(name,firstName,username,password);
             System.out.println("The user has been added!");
         }
         catch (ValidationException | RepositoryException e){
@@ -73,13 +77,17 @@ public abstract class ConsoleMenu {
     }
     private void modifyUser(){
         try {
-            String name,firstName;
+            String name,firstName,username,password;
             Long idNumber = readNumber("Enter the id of the user to update: ","The ID must be a number, please try again!");
             System.out.println("Enter the name of the new user: ");
             name = read.readLine();
             System.out.println("Enter the first name of the new user: ");
             firstName = read.readLine();
-            userService.updateUser(idNumber,name,firstName);
+            System.out.println("Enter the username of the new user: ");
+            username = read.readLine();
+            System.out.println("Enter the password of the new user: ");
+            password = read.readLine();
+            userService.updateUser(idNumber,name,firstName,username,password);
             System.out.println("The user has been updated!");
         }
         catch (ValidationException | RepositoryException e){
