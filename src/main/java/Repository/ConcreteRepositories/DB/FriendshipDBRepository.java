@@ -44,28 +44,20 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
         this.password = password;
         pageableValidator = new PageableValidator();
     }
-    private Friendship getTopFriendship(ResultSet resultSet){
+    private Friendship getTopFriendshipJoin(ResultSet resultSet){
         try{
-            Long id1 = resultSet.getLong("id1");
-            Long id2 = resultSet.getLong("id2");
+            Long id1 = resultSet.getLong(4);
+            String firstName1 = resultSet.getString(5);
+            String name1 = resultSet.getString(6);
+            User user1 = new User(id1,name1,firstName1);
+
+            Long id2 = resultSet.getLong(7);
+            String firstName2 = resultSet.getString(8);
+            String name2 = resultSet.getString(9);
+            User user2 = new User(id2,name2,firstName2);
+
             LocalDateTime date = resultSet.getTimestamp("friendshipDate").toLocalDateTime();
-            if(userRepo.findElement(id1).isPresent() && userRepo.findElement(id2).isPresent()) {
-                return new Friendship(userRepo.findElement(id1).get(), userRepo.findElement(id2).get(), date);
-            }
-            else{
-                throw new RepositoryException("The users with these ID's don't exist in the repository!",new InvalidParameterException());
-            }
-        }
-        catch (SQLException e){
-            throw new RepositoryException("The column names couldn't be found!",e.getCause());
-        }
-    }
-    private User getTopUser(ResultSet resultSet){
-        try {
-            String name = resultSet.getString("last_name");
-            String firstName = resultSet.getString("first_name");
-            Long id = resultSet.getLong("id");
-            return new User(id, name, firstName);
+            return new Friendship(user1,user2,date);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -110,11 +102,12 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
     @Override
     public List<Friendship> findAll(Predicate<Friendship> filter) {
         try(Connection connection = DriverManager.getConnection(url,user,password)){
-            PreparedStatement statement = connection.prepareStatement("SELECT * FROM friendships ORDER BY id1, id2");
+            PreparedStatement statement = connection.prepareStatement("SELECT * FROM friendships INNER JOIN users u1 on u1.id = friendships.id1 " +
+                    "INNER JOIN users u2 ON u2.id = friendships.id2 ORDER BY id1, id2");
             ResultSet set = statement.executeQuery();
             List<Friendship> userList = new ArrayList<>();
             while(set.next()){
-                Friendship newFriendship = getTopFriendship(set);
+                Friendship newFriendship = getTopFriendshipJoin(set);
                 if (filter.test(newFriendship)) {
                     userList.add(newFriendship);
                 }
@@ -211,8 +204,6 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
             return Optional.empty();
         }
         try(Connection connection = DriverManager.getConnection(url,user,password)){
-            Friendship oldFriendship = foundFriendship.get();
-
             PreparedStatement statement = connection.prepareStatement("DELETE FROM friendships WHERE id1=? AND id2=?");
             statement.setLong(1,id.getFirstElement());
             statement.setLong(2,id.getSecondElement());
@@ -274,7 +265,7 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
             throw new RepositoryException("The pageable object can't be null!",new InvalidParameterException());
         }
         pageableValidator.validate(pageable);
-        String sql = "SELECT * FROM friendships ORDER BY id1,id2 LIMIT ? OFFSET ?";
+        String sql = "SELECT * FROM friendships INNER JOIN users u1 on u1.id = friendships.id1 INNER JOIN users u2 ON u2.id = friendships.id2 ORDER BY id1,id2 LIMIT ? OFFSET ?";
         String sql2 = "SELECT COUNT(*) FROM friendships";
         try(Connection connection = DriverManager.getConnection(url,user,password)){
             PreparedStatement preparedStatement = connection.prepareStatement(sql);
@@ -284,7 +275,7 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
 
             List<Friendship> friendships = new ArrayList<>();
             while(resultSet.next()){
-                friendships.add(getTopFriendship(resultSet));
+                friendships.add(getTopFriendshipJoin(resultSet));
             }
 
             PreparedStatement countStatement = connection.prepareStatement(sql2);

@@ -8,6 +8,8 @@ import Domain.Validation.Validator;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
 import Repository.Helpers.DefaultFilters;
+import util.event.EntityChangeEvent;
+import util.event.EntityChangeEventType;
 
 import java.util.Comparator;
 import java.util.List;
@@ -17,7 +19,7 @@ import java.util.Optional;
 /**
  * This class provides basic operations for managing users.
  */
-public class BasicUserService extends MVCObservable {
+public class BasicUserService extends MVCObservable<EntityChangeEvent<User>> {
     protected final Repository<Long, User> repository;
     private final Validator<User> validator;
     private Long nextID;
@@ -62,7 +64,7 @@ public class BasicUserService extends MVCObservable {
         validator.validate(new_user);
         repository.addElement(new_user);
         nextID += 1;
-        notifyObservers();
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD,new_user));
     }
 
     /**
@@ -74,10 +76,14 @@ public class BasicUserService extends MVCObservable {
     public void updateUser(Long id, String name, String firstName){
         User newUser = new User(id,name,firstName);
         validator.validate(newUser);
-        if(repository.modifyElement(new User(id,name,firstName)).isPresent()){
+        Optional<User> oldUser = repository.findElement(id);
+        if(oldUser.isPresent()) {
+            repository.modifyElement(newUser);
+            notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE, newUser));
+        }
+        else{
             throw new ValidationException("The user with this ID doesn't exist!");
         }
-        notifyObservers();
     }
 
     /**
@@ -86,10 +92,14 @@ public class BasicUserService extends MVCObservable {
      * @throws ValidationException if no user with the specified ID exists;
      */
     public void deleteUser(Long id) {
-        if(repository.deleteElement(id).isEmpty()){
+        Optional<User> oldUser = repository.findElement(id);
+        if(oldUser.isPresent()) {
+            repository.deleteElement(id);
+            notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.DELETE,null,oldUser.get()));
+        }
+        else{
             throw new ValidationException("No user with this ID exists, so it can't be erased!");
         }
-        notifyObservers();
     }
 
     /**

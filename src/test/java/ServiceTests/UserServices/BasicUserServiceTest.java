@@ -49,8 +49,8 @@ public class BasicUserServiceTest {
     @Test
     void testAddUser() {
         var initPair = initializeService();
-        Repository<Long, User> repo = initPair.getFirst();
-        ConsoleUserService service = initPair.getSecond();
+        Repository<Long, User> repo = initPair.first();
+        ConsoleUserService service = initPair.second();
 
         assertThrows(ValidationException.class,() -> service.addUser("Killie Davis",""));
 
@@ -66,8 +66,8 @@ public class BasicUserServiceTest {
     @Test
     void testUpdateUser(){
         var initPair = initializeService();
-        Repository<Long, User> userRepository = initPair.getFirst();
-        ConsoleUserService userService = initPair.getSecond();
+        Repository<Long, User> userRepository = initPair.first();
+        ConsoleUserService userService = initPair.second();
 
         assertThrows(ValidationException.class, () -> userService.updateUser(-1L,"ala","bala"));
         assertThrows(ValidationException.class, () -> userService.updateUser(1L,"53131553131544151","bala"));
@@ -81,8 +81,8 @@ public class BasicUserServiceTest {
     @Test
     void testDeleteUser() {
         var initPair = initializeService();
-        Repository<Long, User> repo = initPair.getFirst();
-        ConsoleUserService service = initPair.getSecond();
+        Repository<Long, User> repo = initPair.first();
+        ConsoleUserService service = initPair.second();
 
         assertThrows(ValidationException.class,() -> service.deleteUser(9L));
         service.deleteUser(2L);
@@ -92,7 +92,7 @@ public class BasicUserServiceTest {
     @Test
     void searchByName(){
         var initPair = initializeService();
-        ConsoleUserService service = initPair.getSecond();
+        ConsoleUserService service = initPair.second();
 
         List<User> testList = service.searchByName("e");
         assertEquals(2,testList.size());

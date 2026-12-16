@@ -6,12 +6,13 @@ import Domain.Objects.FriendRequestStates;
 import Domain.Objects.Friendship;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
-import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.DTO.DTOFriendRequest;
 import Repository.Helpers.SQLCondition;
 import util.datatypes.OrderedPair;
+import util.event.EntityChangeEvent;
+import util.event.EntityChangeEventType;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -23,7 +24,7 @@ import java.util.Optional;
 /**
  * Paged service for displaying and processing friend requests.
  */
-public class PageFriendRequestService extends MVCObservable {
+public class PageFriendRequestService extends MVCObservable<EntityChangeEvent<FriendRequest>> {
 
     private final FriendRequestDBRepository friendRequestRepository;
     private final PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository;
@@ -64,15 +65,13 @@ public class PageFriendRequestService extends MVCObservable {
         if(friendshipRepository.findElement(new OrderedPair<>(idSender,idReceiver)).isPresent()){
             throw new ValidationException("You cannot send a friend request between two existing friends!");
         }
-        List<SQLCondition> existingFriendRequests = List.of(new SQLCondition("from_id=? AND to_id=? AND status=?",new ArrayList<>(List.of(idSender,idReceiver,"PENDING"))),
-        new SQLCondition("from_id=? AND to_id=? AND status=?",new ArrayList<>(List.of(idReceiver,idSender,"PENDING"))));
+        SQLCondition existingFriendRequests = new SQLCondition("((from_id=? AND to_id=?) OR (from_id=? AND to_id=?)) AND status=?",
+                        new ArrayList<>(List.of(idSender,idReceiver,idReceiver,idSender,"PENDING")));
 
         Pageable firstEntry = new Pageable(0,1);
-        existingFriendRequests.forEach((condition) -> {
-            if(friendRequestRepository.findFilteredOnPage(firstEntry,condition).getTotalNumberOfElements() > 0){
-                throw new ValidationException("You cannot send another friend request to this person, as another pending one already exists!");
-            }
-        });
+        if(friendRequestRepository.findFilteredOnPage(firstEntry,existingFriendRequests).getTotalNumberOfElements() > 0){
+            throw new ValidationException("You cannot send another friend request to this person, as another pending one already exists!");
+        }
     }
     private FriendRequest getFriendRequest(Long idSender, Long idReceiver){
         SQLCondition existingFriendRequest = new SQLCondition("from_id=? AND to_id=? AND status=?",new ArrayList<>(List.of(idSender,idReceiver,"PENDING")));
@@ -95,7 +94,7 @@ public class PageFriendRequestService extends MVCObservable {
         validateSend(idSender,idReceiver);
         FriendRequest newFriendRequest = new FriendRequest(-1L,idSender,idReceiver,FriendRequestStates.PENDING, LocalDateTime.now());
         friendRequestRepository.addElement(newFriendRequest);
-        notifyObservers();
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD,newFriendRequest));
     }
 
     /**
@@ -105,19 +104,24 @@ public class PageFriendRequestService extends MVCObservable {
      * @param idReceiver the receiving user's identifier
      * @throws ValidationException if the request or one of its users does not exist
      */
-    public void acceptFriendRequest(Long idSender, Long idReceiver){
+    public FriendRequest acceptFriendRequest(Long idSender, Long idReceiver){
         FriendRequest friendRequest = getFriendRequest(idSender,idReceiver);
         friendRequest.approve();
+
         friendRequestRepository.modifyElement(friendRequest);
         Optional<User> user1 = userRepository.findElement(idSender);
         Optional<User> user2 = userRepository.findElement(idReceiver);
+
         if(user1.isPresent() && user2.isPresent()){
             friendshipRepository.addElement(new Friendship(user1.get(),user2.get(),LocalDateTime.now()));
+            FriendRequest oldFriendRequest = new FriendRequest(friendRequest.getId(),friendRequest.getFrom(),friendRequest.getTo(),FriendRequestStates.PENDING,friendRequest.getDate());
+
+            notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,friendRequest,oldFriendRequest));
+            return friendRequest;
         }
         else{
             throw new ValidationException("Somehow the users in this friend request do not longer exist!");
         }
-        notifyObservers();
     }
 
     /**
@@ -127,10 +131,12 @@ public class PageFriendRequestService extends MVCObservable {
      * @param idReceiver the receiving user's identifier
      * @throws ValidationException if the pending request does not exist
      */
-    public void rejectFriendRequest(Long idSender, Long idReceiver){
+    public FriendRequest rejectFriendRequest(Long idSender, Long idReceiver){
         FriendRequest friendRequest = getFriendRequest(idSender,idReceiver);
         friendRequest.reject();
         friendRequestRepository.modifyElement(friendRequest);
-        notifyObservers();
+        FriendRequest oldFriendRequest = new FriendRequest(friendRequest.getId(),friendRequest.getFrom(),friendRequest.getTo(),FriendRequestStates.PENDING,friendRequest.getDate());
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,friendRequest,oldFriendRequest));
+        return friendRequest;
     }
 }

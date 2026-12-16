@@ -15,6 +15,7 @@ import Repository.Factory.DBRepositoryFactory;
 import Service.Factories.PageServiceFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
+import Service.ReportServices.ReportService;
 import Service.UserServices.PageUserService;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -49,10 +50,11 @@ public class StartApplication extends Application {
         PageUserService userService = serviceFactory.createUserService(user_repo);
         PageFriendshipService friendshipService = serviceFactory.createFriendshipService(friendship_repo,user_repo);
         PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepo,friendship_repo,user_repo);
+        ReportService reportService = serviceFactory.createReportService(friendRequestRepo,friendship_repo,user_repo);
 
         int pageSize = Integer.parseInt(properties.getProperty("db.pageSize"));
 
-        newController.setServices(userService,friendshipService,friendRequestService,pageSize);
+        newController.setServices(userService,friendshipService,friendRequestService,reportService,pageSize);
     }
     /**
      * The main entry point for all JavaFX applications.

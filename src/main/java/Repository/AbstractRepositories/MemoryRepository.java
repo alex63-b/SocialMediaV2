@@ -1,5 +1,6 @@
 package Repository.AbstractRepositories;
 
+import Controller.Observers.MVCObserver;
 import Domain.Objects.Entity;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
@@ -24,7 +25,6 @@ public class MemoryRepository<ID,E extends Entity<ID>> implements Repository<ID,
 
     /** Validator used to check entities before they are stored. */
     protected final Validator<E> validator;
-
     /**
      * Creates an in-memory repository using the specified validator.
      *

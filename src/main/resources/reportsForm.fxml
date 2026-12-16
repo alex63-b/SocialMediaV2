@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="Controller.ReportController"
+            stylesheets="@style.css"
+            prefWidth="820" prefHeight="520">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+    <top>
+        <VBox spacing="4">
+            <padding><Insets bottom="12"/></padding>
+            <Label text="Reports" styleClass="title"/>
+        </VBox>
+    </top>
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <Tab text="Date friendships">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="From" styleClass="muted"/>
+                        <DatePicker fx:id="fromPicker" prefWidth="140"/>
+                        <Label text="To" styleClass="muted"/>
+                        <DatePicker fx:id="toPicker" prefWidth="140"/>
+                    </HBox>
+                    <TableView fx:id="dateReportTable" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="No screenings in this period"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="user1NameColumn" text="USER 1 NAME"/>
+                            <TableColumn sortable="false" fx:id="user1FirstNameColumn" text="USER 1 FIRST NAME"/>
+                            <TableColumn sortable="false" fx:id="user2NameColumn" text="USER 2 NAME"/>
+                            <TableColumn sortable="false" fx:id="user2FirstNameColumn" text="USER 2 FIRST NAME"/>
+                            <TableColumn sortable="false" fx:id="statusColumn" text="STATUS"/>
+                            <TableColumn sortable="false" fx:id="dateColumn" text="DATE"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+            <Tab text="Most friendly users">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Top" styleClass="muted"/>
+                        <Spinner fx:id="topNSpinner" prefWidth="80"/>
+                    </HBox>
+                    <TableView fx:id="topNTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn sortable="false" fx:id="topNNameColumn" text="NAME"/>
+                            <TableColumn sortable="false" fx:id="topNFirstNameColumn" text="FIRST NAME"/>
+                            <TableColumn sortable="false" fx:id="topNFriendCountColumn" text="FRIEND COUNT"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <Tab text="Friend suggestions">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <TableView fx:id="friendSuggestionsTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn sortable="false" fx:id="friendNameColumn" text="NAME"/>
+                            <TableColumn sortable="false" fx:id="friendFirstNameColumn" text="FIRST NAME"/>
+                            <TableColumn sortable="false" fx:id="associateFriendCountColumn" text="SHARED FRIEND COUNT"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <Tab text="Statistics">
+                <HBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <PieChart fx:id="statusChart" title="Friendship status counts" animated="false" HBox.hgrow="ALWAYS"/>
+                    <BarChart fx:id="monthChart" title="New friendships per month" animated="false"
+                              legendVisible="false" HBox.hgrow="ALWAYS">
+                        <xAxis><CategoryAxis label="Month"/></xAxis>
+                        <yAxis><NumberAxis label="Friendships" minorTickVisible="false"/></yAxis>
+                    </BarChart>
+                </HBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>

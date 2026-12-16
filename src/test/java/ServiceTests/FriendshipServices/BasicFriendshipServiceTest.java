@@ -61,8 +61,8 @@ public class BasicFriendshipServiceTest {
     @Test
     void testAddFriendship() {
         var initPair = initService();
-        BasicFriendshipService service = initPair.getFirst();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = initPair.getSecond();
+        BasicFriendshipService service = initPair.first();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = initPair.second();
 
         assertThrows(ValidationException.class,() -> service.addFriendship(1L,3L));
         assertThrows(ValidationException.class,() -> service.addFriendship(3L,1L));
@@ -85,8 +85,8 @@ public class BasicFriendshipServiceTest {
     @Test
     void testUpdateFriendship(){
         var initPair = initService();
-        BasicFriendshipService service = initPair.getFirst();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = initPair.getSecond();
+        BasicFriendshipService service = initPair.first();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = initPair.second();
 
         assertThrows(ValidationException.class,() -> service.updateFriendship(1L,2L,"2026-07-13T21:03:24"));
         assertThrows(ValidationException.class,() -> service.updateFriendship(1L,2L,"22313"));
@@ -104,8 +104,8 @@ public class BasicFriendshipServiceTest {
     @Test
     void testDeleteFriendship() {
         var initPair = initService();
-        BasicFriendshipService service = initPair.getFirst();
-        Repository<OrderedPair<Long>,Friendship> friendship_repo = initPair.getSecond();
+        BasicFriendshipService service = initPair.first();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = initPair.second();
 
         assertThrows(ValidationException.class,() -> service.deleteFriendship(9L,7L));
 
@@ -190,7 +190,7 @@ public class BasicFriendshipServiceTest {
     @Test
     void getUserFriendships(){
         var initPair = initService();
-        BasicFriendshipService service = initPair.getFirst();
+        BasicFriendshipService service = initPair.first();
 
         List<User> friends = service.getUserFriendships(3L);
         assertEquals(2,friends.size());

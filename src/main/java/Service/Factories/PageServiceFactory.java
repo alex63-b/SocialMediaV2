@@ -14,6 +14,7 @@ import Repository.Factory.DBRepositoryFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.BasicFriendshipService;
 import Service.FriendshipServices.PageFriendshipService;
+import Service.ReportServices.ReportService;
 import Service.UserServices.BasicUserService;
 import Service.UserServices.PageUserService;
 import util.datatypes.OrderedPair;
@@ -102,5 +103,12 @@ public class PageServiceFactory implements ServiceFactory<PagingFilteredReposito
             Friendship> friendshipRepository, PagingRepository<Long, User> userRepository) {
         checkPageParameters();
         return new PageFriendRequestService(friendRequestRepository,friendshipRepository,userRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
+    }
+
+    public ReportService createReportService(FriendRequestDBRepository friendRequestDBRepository,
+                                             PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository,
+                                             PagingRepository<Long, User> userRepository){
+        checkPageParameters();
+        return new ReportService(friendRequestDBRepository,friendshipRepository,userRepository);
     }
 }

@@ -9,8 +9,8 @@ class PairTest {
     @Test
     void testInit(){
         Pair<Integer,String> newPair = new Pair<>(12,"abc");
-        assertEquals(12,newPair.getFirst());
-        assertEquals("abc",newPair.getSecond());
+        assertEquals(12,newPair.first());
+        assertEquals("abc",newPair.second());
     }
 
     @Test

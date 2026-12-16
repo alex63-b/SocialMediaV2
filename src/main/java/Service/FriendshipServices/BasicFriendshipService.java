@@ -9,6 +9,8 @@ import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
 import Repository.Helpers.DefaultFilters;
 import Repository.Helpers.DefaultSuppliers;
+import util.event.EntityChangeEvent;
+import util.event.EntityChangeEventType;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -19,7 +21,7 @@ import java.util.stream.IntStream;
 /**
  * This class provides operations for managing friendships and analyzing user communities.
  */
-public class BasicFriendshipService extends MVCObservable {
+public class BasicFriendshipService extends MVCObservable<EntityChangeEvent<Friendship>> {
     protected final Repository<OrderedPair<Long>, Friendship> friendshipRepo;
     private final Repository<Long, User> userRepo;
 
@@ -51,7 +53,7 @@ public class BasicFriendshipService extends MVCObservable {
         if(optionalFriendship.isEmpty()){
             throw new ValidationException("The friendship already exists in the repository!");
         }
-        notifyObservers();
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD,optionalFriendship.get()));
     }
 
     /**
@@ -61,10 +63,11 @@ public class BasicFriendshipService extends MVCObservable {
      * @throws ValidationException if the friendship does not exist;
      */
     public void deleteFriendship(Long friendId1, Long friendId2){
-        if(friendshipRepo.deleteElement(new OrderedPair<>(friendId1,friendId2)).isEmpty()){
+        Optional<Friendship> deletedFriendship = friendshipRepo.deleteElement(new OrderedPair<>(friendId1,friendId2));
+        if(deletedFriendship.isEmpty()){
             throw new ValidationException("The ID's of the friends don't exist!");
         }
-        notifyObservers();
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,deletedFriendship.get()));
     }
 
     /**
@@ -74,21 +77,24 @@ public class BasicFriendshipService extends MVCObservable {
      * @param date the new date and time of the friendship;
      */
     public void updateFriendship(Long userId1, Long userId2, String date){
-        if(userRepo.findElement(userId1).isEmpty() || userRepo.findElement(userId2).isEmpty()){
+        Optional<Friendship> oldFriendship = friendshipRepo.findElement(new OrderedPair<>(userId1,userId2));
+        if(oldFriendship.isEmpty()){
             throw new ValidationException("The users with these ID's don't exist in the list of users!");
         }
-        User friend1 = userRepo.findElement(userId1).get();
-        User friend2 = userRepo.findElement(userId2).get();
+        User friend1 = oldFriendship.get().getFriend1();
+        User friend2 = oldFriendship.get().getFriend2();
         try {
             LocalDateTime newDate = LocalDateTime.parse(date);
-            if (friendshipRepo.modifyElement(new Friendship(friend1, friend2, newDate)).isPresent()) {
+            Friendship modifiedFriendship = new Friendship(friend1, friend2, newDate);
+            if (friendshipRepo.modifyElement(modifiedFriendship).isPresent()) {
                 throw new ValidationException("The friendship with this ID doesn't exist!");
             }
+            notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,modifiedFriendship,oldFriendship.get()));
         }
         catch (DateTimeParseException e){
             throw new ValidationException("The new data couldn't be parsed!(must be in ISO format)");
         }
-        notifyObservers();
+
     }
     private Map<Long,List<Long>> getAdjacencyList(){
         Map<Long,List<Long>> adjacencyList = new TreeMap<>();

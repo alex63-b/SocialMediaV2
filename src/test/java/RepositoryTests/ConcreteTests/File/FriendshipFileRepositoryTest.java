@@ -53,8 +53,8 @@ public class FriendshipFileRepositoryTest {
     public void testLoad(){
         var initializationPair = initializeRepositories();
 
-        ObservableUserRepository user_repo = initializationPair.getFirst();
-        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
+        ObservableUserRepository user_repo = initializationPair.first();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.second();
 
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
 
@@ -116,8 +116,8 @@ public class FriendshipFileRepositoryTest {
     public void testCascadeDelete(){
         var initializationPair = initializeRepositories();
 
-        ObservableUserRepository user_repo = initializationPair.getFirst();
-        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
+        ObservableUserRepository user_repo = initializationPair.first();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.second();
 
         user_repo.deleteElement(2L);
 
@@ -130,8 +130,8 @@ public class FriendshipFileRepositoryTest {
     public void testCascadeModify(){
         var initializationPair = initializeRepositories();
 
-        ObservableUserRepository user_repo = initializationPair.getFirst();
-        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
+        ObservableUserRepository user_repo = initializationPair.first();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.second();
 
         ConcreteRepoTestHelper.cascadeModify(user_repo,friendship_repo);
     }
@@ -140,8 +140,8 @@ public class FriendshipFileRepositoryTest {
     public void testErrorAdd(){
         var initializationPair = initializeRepositories();
 
-        ObservableUserRepository user_repo = initializationPair.getFirst();
-        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.getSecond();
+        ObservableUserRepository user_repo = initializationPair.first();
+        Repository<OrderedPair<Long>, Friendship> friendship_repo = initializationPair.second();
 
         ConcreteRepoTestHelper.errorAdd(user_repo,friendship_repo);
     }
