@@ -10,11 +10,12 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
+import util.event.Event;
 
 /**
  * JavaFX controller for creating a new user or updating an existing one.
  */
-public class AddUserController implements MVCObserver {
+public class AddUserController {
     @FXML private TextField firstNameField;
     @FXML private TextField lastNameField;
 
@@ -29,7 +30,6 @@ public class AddUserController implements MVCObserver {
      */
     public void setService(PageUserService userService, User oldUser){
         this.userService = userService;
-        userService.addObserver(this);
         this.oldUser = oldUser;
         if(oldUser != null){
             firstNameField.setText(oldUser.getFirstName());
@@ -42,23 +42,12 @@ public class AddUserController implements MVCObserver {
     }
 
     @FXML
-    /**
-     * Cancels the operation and closes the form.
-     *
-     * @param actionEvent the action that invoked the handler
-     */
-    public void onCancel(ActionEvent actionEvent) {
-        userService.removeObserver(this);
+    private void onCancel(ActionEvent actionEvent) {
         close();
     }
 
     @FXML
-    /**
-     * Validates and saves the user, then closes the form.
-     *
-     * @param actionEvent the action that invoked the handler
-     */
-    public void onSave(ActionEvent actionEvent) {
+    private void onSave(ActionEvent actionEvent) {
         try {
             if (oldUser == null) {
                 userService.addUser(lastNameField.getText(),firstNameField.getText());
@@ -66,7 +55,6 @@ public class AddUserController implements MVCObserver {
             else {
                 userService.updateUser(oldUser.getId(),lastNameField.getText(),firstNameField.getText());
             }
-            userService.removeObserver(this);
             close();
         }
         catch (ValidationException | RepositoryException | IllegalArgumentException e){
@@ -74,13 +62,5 @@ public class AddUserController implements MVCObserver {
             alert.setContentText(e.getMessage());
             alert.show();
         }
-    }
-
-    /**
-     * This function handles a repository update notification.
-     */
-    @Override
-    public void update() {
-
     }
 }

@@ -6,12 +6,13 @@ import Domain.Objects.FriendRequestStates;
 import Domain.Objects.Friendship;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
-import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.DTO.DTOFriendRequest;
 import Repository.Helpers.SQLCondition;
 import util.datatypes.OrderedPair;
+import util.event.EntityChangeEvent;
+import util.event.EntityChangeEventType;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -23,7 +24,7 @@ import java.util.Optional;
 /**
  * Paged service for displaying and processing friend requests.
  */
-public class PageFriendRequestService extends MVCObservable {
+public class PageFriendRequestService extends MVCObservable<EntityChangeEvent<FriendRequest>> {
 
     private final FriendRequestDBRepository friendRequestRepository;
     private final PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository;
@@ -93,7 +94,7 @@ public class PageFriendRequestService extends MVCObservable {
         validateSend(idSender,idReceiver);
         FriendRequest newFriendRequest = new FriendRequest(-1L,idSender,idReceiver,FriendRequestStates.PENDING, LocalDateTime.now());
         friendRequestRepository.addElement(newFriendRequest);
-        notifyObservers();
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD,newFriendRequest));
     }
 
     /**
@@ -106,12 +107,16 @@ public class PageFriendRequestService extends MVCObservable {
     public FriendRequest acceptFriendRequest(Long idSender, Long idReceiver){
         FriendRequest friendRequest = getFriendRequest(idSender,idReceiver);
         friendRequest.approve();
+
         friendRequestRepository.modifyElement(friendRequest);
         Optional<User> user1 = userRepository.findElement(idSender);
         Optional<User> user2 = userRepository.findElement(idReceiver);
+
         if(user1.isPresent() && user2.isPresent()){
             friendshipRepository.addElement(new Friendship(user1.get(),user2.get(),LocalDateTime.now()));
-            notifyObservers();
+            FriendRequest oldFriendRequest = new FriendRequest(friendRequest.getId(),friendRequest.getFrom(),friendRequest.getTo(),FriendRequestStates.PENDING,friendRequest.getDate());
+
+            notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,friendRequest,oldFriendRequest));
             return friendRequest;
         }
         else{
@@ -130,7 +135,8 @@ public class PageFriendRequestService extends MVCObservable {
         FriendRequest friendRequest = getFriendRequest(idSender,idReceiver);
         friendRequest.reject();
         friendRequestRepository.modifyElement(friendRequest);
-        notifyObservers();
+        FriendRequest oldFriendRequest = new FriendRequest(friendRequest.getId(),friendRequest.getFrom(),friendRequest.getTo(),FriendRequestStates.PENDING,friendRequest.getDate());
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,friendRequest,oldFriendRequest));
         return friendRequest;
     }
 }

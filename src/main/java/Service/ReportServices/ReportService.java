@@ -22,11 +22,21 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Provides data calculations used by the application's report views.
+ */
 public class ReportService {
     private final PagingRepository<Long, User> userRepository;
     private final PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository;
     private final FriendRequestDBRepository friendRequestRepository;
 
+    /**
+     * Creates a report service from the repositories it queries.
+     *
+     * @param friendRequestRepository the friend-request repository
+     * @param friendshipRepository the friendship repository
+     * @param userRepository the user repository
+     */
     public ReportService(FriendRequestDBRepository friendRequestRepository, PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository,
                          PagingRepository<Long, User> userRepository){
         this.userRepository = userRepository;
@@ -56,6 +66,13 @@ public class ReportService {
                 })
                 .toList();
     }
+    /**
+     * Gets friendship and friend-request activity between two dates.
+     *
+     * @param startDate the inclusive start of the date range
+     * @param endDate the inclusive end of the date range
+     * @return the matching friend records sorted by date
+     */
     public List<FriendDateRecord> getFriendsBetweenDates(LocalDateTime startDate, LocalDateTime endDate){
         List<FriendDateRecord> friendshipList = getFriendListBetweenDates(startDate,endDate);
         friendshipList.addAll(getFriendRequestListBetweenDates(startDate,endDate));
@@ -63,6 +80,12 @@ public class ReportService {
                 .sorted(Comparator.comparing(FriendDateRecord::date))
                 .toList();
     }
+    /**
+     * Gets users ranked by friendship count.
+     *
+     * @param numberOfUsers the maximum number of users to return
+     * @return the top users by direct friendship count
+     */
     public List<FriendCountRecord> getTopUsersByFriendCount(int numberOfUsers){
         return friendshipRepository.findAll(DefaultFilters::filterTrue).stream()
                 .flatMap(friendship -> Stream.of(friendship.getFriend1(), friendship.getFriend2()))
@@ -86,6 +109,12 @@ public class ReportService {
             return null;
         }
     }
+    /**
+     * Finds friend suggestions for a user.
+     *
+     * @param userId the user's ID
+     * @return users suggested as potential friends
+     */
     public List<FriendCountRecord> getFriendSuggestions(Long userId){
         List<Friendship> friendships = friendshipRepository.findAll(DefaultFilters::filterTrue);
         Map<Long,Long> directFriends = friendships.stream()
@@ -100,6 +129,11 @@ public class ReportService {
                 .sorted(Comparator.comparingLong(FriendCountRecord::friendCount).reversed())
                 .toList();
     }
+    /**
+     * Counts friend requests by their current state.
+     *
+     * @return one record for each friend-request state
+     */
     public List<FriendRequestStatusCountRecord> getFriendRequestStateCount(){
         Set<Map.Entry<FriendRequestStates,Long>> initialEntries = Arrays.stream(FriendRequestStates.values())
                 .collect(Collectors.groupingBy(state -> state,Collectors.summingLong(_ -> 0L)))
@@ -115,6 +149,11 @@ public class ReportService {
                 .sorted(Comparator.comparingLong(FriendRequestStatusCountRecord::count))
                 .toList();
     }
+    /**
+     * Counts the friendships created in each month.
+     *
+     * @return one record for each month
+     */
     public List<NewFriendMonthRecord> getNewFriendsPerMonth(){
         Set<Map.Entry<Month,Long>> initialFriendCounts = Arrays.stream(Month.values())
                 .collect(Collectors.groupingBy(month -> month, Collectors.summingLong(_ -> 0L)))

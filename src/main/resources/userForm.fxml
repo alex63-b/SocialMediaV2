@@ -24,7 +24,7 @@
                 <Label text="Filter by last name:" styleClass="muted"/>
                 <TextField fx:id="nameFilterTextBox" styleClass="muted" onKeyTyped="#onModifyNameFilter"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="selectUserButton" text="Select this user" onAction="#onSelect"/>
+                <Button fx:id="reportButton" text="Reports" onAction="#onReport"/>
                 <Button fx:id="unfriendButton" text="Unfriend user" onAction="#onUnfriend"/>
             </HBox>
             <HBox spacing="10">

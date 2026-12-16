@@ -26,3 +26,4 @@ SELECT * FROM friend_requests;
 SELECT * FROM friendships;
 SELECT * FROM users;
 SELECT * FROM friend_requests f INNER JOIN users u ON f.to_id=u.id ORDER BY f.id;
+SELECT * FROM friendships INNER JOIN users u1 on u1.id = friendships.id1 INNER JOIN users u2 ON u2.id = friendships.id2 ORDER BY id1, id2

@@ -10,6 +10,7 @@ import Repository.DTO.DTOFriendship;
 import Repository.Exceptions.RepositoryException;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
+import Service.ReportServices.ReportService;
 import Service.UserServices.PageUserService;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.FXCollections;
@@ -22,6 +23,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import util.event.EntityChangeEvent;
 import util.paging.Page;
 
 import java.io.IOException;
@@ -32,13 +34,11 @@ import java.util.List;
 /**
  * Main JavaFX controller for users, friendships, friend requests, and paging.
  */
-public class SocialMediaController implements MVCObserver {
-
-
-
+public class SocialMediaController {
     private PageUserService userService = null;
     private PageFriendshipService friendshipService = null;
     private PageFriendRequestService friendRequestService = null;
+    private ReportService reportService = null;
 
     private int userPageNumber = 0;
     private int friendshipPageNumber = 0;
@@ -51,7 +51,7 @@ public class SocialMediaController implements MVCObserver {
     private int pageSize = 0;
     private User selectedUser = null;
     private boolean friendRequestMode = false;
-    @FXML private Button selectUserButton;
+    @FXML private Button reportButton;
     @FXML private Button updateButton;
     @FXML private Button deleteButton;
 
@@ -99,6 +99,11 @@ public class SocialMediaController implements MVCObserver {
     @FXML private Button rejectFriendRequestButton;
     @FXML private TextField nameFilterTextBox;
 
+    private final MVCObserver<EntityChangeEvent<User>> userObserver = (e) -> update();
+    private final MVCObserver<EntityChangeEvent<Friendship>> friendshipObserver = (e) -> smallUpdate();
+    private final MVCObserver<EntityChangeEvent<FriendRequest>> friendRequestObserver = (e) -> smallUpdate();
+
+
     /**
      * Initializes the paged services and registers this controller as an observer.
      *
@@ -107,13 +112,18 @@ public class SocialMediaController implements MVCObserver {
      * @param friendRequestService the paged friend-request service
      * @param pageSize the number of rows displayed per page
      */
-    public void setServices(PageUserService userService, PageFriendshipService friendshipService, PageFriendRequestService friendRequestService, int pageSize) {
+    public void setServices(PageUserService userService, PageFriendshipService friendshipService, PageFriendRequestService friendRequestService, ReportService reportService, int pageSize) {
         this.userService = userService;
-        this.userService.addObserver(this);
+        this.userService.addObserver(userObserver);
+
         this.friendshipService = friendshipService;
-        this.friendshipService.addObserver(this);
+        this.friendshipService.addObserver(friendshipObserver);
+
         this.friendRequestService = friendRequestService;
-        this.friendRequestService.addObserver(this);
+        this.friendRequestService.addObserver(friendRequestObserver);
+
+        this.reportService = reportService;
+
         this.pageSize = pageSize;
         update();
     }
@@ -139,6 +149,7 @@ public class SocialMediaController implements MVCObserver {
         sendFriendRequestButton.disableProperty().bind(userSelected);
         deleteButton.disableProperty().bind(userSelected);
         updateButton.disableProperty().bind(userSelected);
+        reportButton.disableProperty().bind(userSelected);
 
         var friendshipSelected = friendshipTable.getSelectionModel().selectedItemProperty().isNull();
 
@@ -203,7 +214,24 @@ public class SocialMediaController implements MVCObserver {
             alert.show();
         }
     }
-    
+
+    private void openReports() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/reportsForm.fxml"));
+            Stage dialog = new Stage();
+            dialog.setScene(new Scene(loader.load()));
+            ReportController controller = loader.getController();
+            controller.initServices(reportService, userService, friendshipService, friendRequestService, selectedUser);
+            dialog.setOnCloseRequest(e -> controller.dispose());
+            dialog.show();
+        }
+        catch (IOException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setContentText("An unexpected error occured: " + e.getMessage());
+            alert.show();
+        }
+    }
+
 
     /**
      * Opens the form for creating a new user.
@@ -405,7 +433,6 @@ public class SocialMediaController implements MVCObserver {
     /**
      * This function handles a repository update notification.
      */
-    @Override
     public void update() {
         try {
             selectedUser = null;
@@ -444,13 +471,23 @@ public class SocialMediaController implements MVCObserver {
         friendshipService.deleteFriendship(selectedFriendship.getFriendId(),selectedUser.getId());
     }
 
+    /**
+     * Handles cancellation of a pending friend request.
+     *
+     * @param actionEvent the JavaFX action event
+     */
     @FXML
     public void onCancelFriendRequest(ActionEvent actionEvent) {
 
     }
 
+    /**
+     * Opens the reports window.
+     *
+     * @param actionEvent the JavaFX action event
+     */
     @FXML
-    public void onSelect(ActionEvent actionEvent) {
-
+    public void onReport(ActionEvent actionEvent) {
+        openReports();
     }
 }
