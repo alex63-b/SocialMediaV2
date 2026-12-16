@@ -23,6 +23,7 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import util.datatypes.OrderedPair;
+import util.dto.ServiceDTO;
 import util.event.EntityChangeEvent;
 import util.event.Event;
 
@@ -104,22 +105,19 @@ public class ReportController {
     /**
      * Initializes the report controller and registers it with the supplied services.
      *
-     * @param reportService the service used to calculate report data
-     * @param userService the service for user data and updates
-     * @param friendshipService the service for friendship data and updates
-     * @param friendRequestService the service for friend-request data and updates
+     * @param serviceDTO the packet of services which contain every necessary service for the controller.
      * @param currentUser the user for whom reports are displayed
      */
-    public void initServices(ReportService reportService, BasicUserService userService, BasicFriendshipService friendshipService, PageFriendRequestService friendRequestService, User currentUser){
-        this.reportService = reportService;
+    public void initServices(ServiceDTO serviceDTO, User currentUser){
+        this.reportService = serviceDTO.reportService();
 
-        this.userService = userService;
+        this.userService = serviceDTO.userService();
         this.userService.addObserver(userObserver);
 
-        this.friendshipService = friendshipService;
+        this.friendshipService = serviceDTO.friendshipService();
         this.friendshipService.addObserver(friendshipObserver);
 
-        this.friendRequestService = friendRequestService;
+        this.friendRequestService = serviceDTO.friendRequestService();
         this.friendRequestService.addObserver(friendRequestObserver);
 
         this.currentUser = currentUser;

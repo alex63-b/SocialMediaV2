@@ -1,6 +1,5 @@
 package Controller;
 
-import Controller.Observers.MVCObserver;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
 import Repository.Exceptions.RepositoryException;
@@ -10,12 +9,11 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-import util.event.Event;
 
 /**
  * JavaFX controller for creating a new user or updating an existing one.
  */
-public class AddUserController {
+public class RegisterController {
     @FXML private TextField passwordField;
     @FXML private TextField usernameField;
     @FXML private TextField firstNameField;

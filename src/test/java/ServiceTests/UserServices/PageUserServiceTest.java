@@ -12,6 +12,7 @@ import Repository.Factory.RepositoryFactory;
 import Service.Factories.PageServiceFactory;
 import Service.Factories.ServiceFactory;
 import Service.UserServices.BasicUserService;
+import Service.UserServices.ConsoleUserService;
 import Service.UserServices.PageUserService;
 import TestHelpers.ReloadHelper;
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +25,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.IntStream;
 
@@ -95,5 +97,22 @@ class PageUserServiceTest {
         assertEquals(1,page4.size());
 
         assertEquals("Luke Scott",page4.getFirst().getName());
+    }
+    @Test
+    void tryLogin(){
+        PageUserService service = initializeService();
+
+        assertEquals(Optional.empty(),service.tryLogin("mikeforge","sda"));
+        assertEquals(Optional.empty(),service.tryLogin("johnfunny","idk"));
+        assertEquals(Optional.empty(),service.tryLogin("mikeforge","john123"));
+
+        Optional<User> foundUser = service.tryLogin("johnfunny","john123");
+        assertTrue(foundUser.isPresent());
+
+        User user = foundUser.get();
+        assertEquals(1L,user.getId());
+        assertEquals("John Doe",user.getName());
+        assertEquals("johnfunny",user.getUsername());
+        assertEquals("john123",user.getPassword());
     }
 }

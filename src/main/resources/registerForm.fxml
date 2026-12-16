@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <GridPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-          fx:controller="Controller.AddUserController"
+          fx:controller="Controller.RegisterController"
           stylesheets="@style.css"
           hgap="12" vgap="12">
     <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>

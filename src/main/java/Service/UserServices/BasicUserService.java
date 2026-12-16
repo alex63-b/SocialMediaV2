@@ -112,4 +112,5 @@ public class BasicUserService extends MVCObservable<EntityChangeEvent<User>> {
                     u.getFirstName().toLowerCase(Locale.ROOT).contains(nameFragment.toLowerCase(Locale.ROOT))
         );
     }
+
 }

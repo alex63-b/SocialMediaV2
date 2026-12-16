@@ -11,14 +11,6 @@
     <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
     <top>
         <VBox>
-            <HBox spacing="10" alignment="CENTER_LEFT">
-                <padding><Insets bottom="16"/></padding>
-                <Label text="User management" styleClass="title"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button text="Add user" styleClass="primary" onAction="#onAdd"/>
-                <Button fx:id="updateButton" text="Edit" onAction="#onUpdate"/>
-                <Button fx:id="deleteButton" text="Delete" styleClass="danger" onAction="#onDelete"/>
-            </HBox>
             <HBox spacing="10">
                 <padding><Insets bottom="16"/></padding>
                 <Label text="Filter by last name:" styleClass="muted"/>
@@ -26,10 +18,6 @@
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="reportButton" text="Reports" onAction="#onReport"/>
                 <Button fx:id="unfriendButton" text="Unfriend user" onAction="#onUnfriend"/>
-            </HBox>
-            <HBox spacing="10">
-                <padding><Insets bottom="16"/></padding>
-                <Label text="Selected user:" styleClass="muted"/>
             </HBox>
         </VBox>
     </top>

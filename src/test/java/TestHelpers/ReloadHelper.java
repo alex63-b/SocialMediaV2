@@ -17,9 +17,9 @@ public class ReloadHelper {
     public static void reloadFile(){
         try {
             BufferedWriter writer = new BufferedWriter(new FileWriter(user_path));
-            writer.write("1,John Doe,Macaroni,john,doe123\n" +
-                    "2,Phil Smith,Coulson,phil,smith123\n" +
-                    "3,Luke Scott,Smithson,luke,scott123");
+            writer.write("1,John Doe,Macaroni,johnfunny,doe123\n" +
+                    "2,Phil Smith,Coulson,philsad,smith456\n" +
+                    "3,Luke Scott,Smithson,lukecage,scott789");
             writer.close();
         } catch (IOException e) {
             throw new RuntimeException(e);

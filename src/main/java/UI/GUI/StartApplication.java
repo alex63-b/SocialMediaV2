@@ -1,5 +1,6 @@
 package UI.GUI;
 
+import Controller.LoginController;
 import Controller.SocialMediaController;
 import Domain.Objects.FriendRequest;
 import Domain.Objects.Friendship;
@@ -22,6 +23,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import util.datatypes.OrderedPair;
+import util.dto.ServiceDTO;
 import util.factory.PropertyFactory;
 
 import java.util.Properties;
@@ -30,7 +32,7 @@ import java.util.Properties;
  * JavaFX entry point that initializes services and displays the main window.
  */
 public class StartApplication extends Application {
-    private void loadServices(SocialMediaController newController){
+    private void loadServices(LoginController newController){
         PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
         Properties properties = propertyFactory.propertiesFromConfigFile("config/config.properties");
 
@@ -52,9 +54,10 @@ public class StartApplication extends Application {
         PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepo,friendship_repo,user_repo);
         ReportService reportService = serviceFactory.createReportService(friendRequestRepo,friendship_repo,user_repo);
 
+        ServiceDTO serviceBundle = new ServiceDTO(userService,friendshipService,friendRequestService,reportService);
         int pageSize = Integer.parseInt(properties.getProperty("db.pageSize"));
 
-        newController.setServices(userService,friendshipService,friendRequestService,reportService,pageSize);
+        newController.initServices(serviceBundle,pageSize);
     }
     /**
      * The main entry point for all JavaFX applications.
@@ -73,12 +76,12 @@ public class StartApplication extends Application {
      */
     @Override
     public void start(Stage primaryStage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/userForm.fxml"));
+        FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/loginForm.fxml"));
         primaryStage.setScene(new Scene(loader.load()));
-        SocialMediaController controller = loader.getController();
+        LoginController controller = loader.getController();
         loadServices(controller);
 
-        primaryStage.setTitle("User management");
+        primaryStage.setTitle("Login");
         primaryStage.show();
     }
 }
