@@ -8,7 +8,7 @@ import Domain.Objects.User;
 import Domain.Validation.ValidationException;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
-import Repository.DTO.DTOFriendRequest;
+import Repository.DTO.DTOFriendRequestSender;
 import Repository.Helpers.SQLCondition;
 import util.datatypes.OrderedPair;
 import util.event.EntityChangeEvent;
@@ -53,7 +53,7 @@ public class PageFriendRequestService extends MVCObservable<EntityChangeEvent<Fr
      * @param pageNumber the zero-based page number
      * @return the requested page of friend requests
      */
-    public Page<DTOFriendRequest> showUserFriendRequests(Long userId, int pageNumber){
+    public Page<DTOFriendRequestSender> showUserFriendRequests(Long userId, int pageNumber){
         Pageable pageable = new Pageable(pageNumber,pageSize);
         return friendRequestRepository.findUserFriendRequests(pageable,userId);
     }

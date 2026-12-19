@@ -6,7 +6,7 @@
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="Controller.ReportController"
+            fx:controller="Controller.Reports.ReportController"
             stylesheets="@style.css"
             prefWidth="820" prefHeight="520">
     <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>

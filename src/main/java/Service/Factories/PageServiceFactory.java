@@ -8,12 +8,14 @@ import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
+import Repository.ConcreteRepositories.DB.MessageDBRepository;
 import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Exceptions.ConfigException;
 import Repository.Factory.DBRepositoryFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.BasicFriendshipService;
 import Service.FriendshipServices.PageFriendshipService;
+import Service.MessageServices.PageMessageService;
 import Service.ReportServices.ReportService;
 import Service.UserServices.BasicUserService;
 import Service.UserServices.PageUserService;
@@ -110,5 +112,10 @@ public class PageServiceFactory implements ServiceFactory<PagingFilteredReposito
                                              PagingRepository<Long, User> userRepository){
         checkPageParameters();
         return new ReportService(friendRequestDBRepository,friendshipRepository,userRepository);
+    }
+
+    public PageMessageService createMessageService(MessageDBRepository messageDBRepository, Repository<OrderedPair<Long>, Friendship> friendshipRepository){
+        checkPageParameters();
+        return new PageMessageService(messageDBRepository,friendshipRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
     }
 }

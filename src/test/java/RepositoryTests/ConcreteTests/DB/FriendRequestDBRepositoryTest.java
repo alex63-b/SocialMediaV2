@@ -11,7 +11,7 @@ import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
-import Repository.DTO.DTOFriendRequest;
+import Repository.DTO.DTOFriendRequestSender;
 import Repository.Exceptions.RepositoryException;
 import Repository.Factory.DBRepositoryFactory;
 import Repository.Helpers.DefaultFilters;
@@ -230,19 +230,19 @@ class FriendRequestDBRepositoryTest {
         assertThrows(RepositoryException.class,() -> friendRequestRepository.findUserFriendRequests(null,1L));
         assertThrows(RepositoryException.class,() -> friendRequestRepository.findUserFriendRequests(new Pageable(0,4),null));
         assertThrows(IllegalArgumentException.class,() -> friendRequestRepository.findUserFriendRequests(new Pageable(-43,4),1L));
-        Page<DTOFriendRequest> friendRequestPage1 = friendRequestRepository.findUserFriendRequests(new Pageable(0,4),3L);
+        Page<DTOFriendRequestSender> friendRequestPage1 = friendRequestRepository.findUserFriendRequests(new Pageable(0,4),3L);
 
         assertEquals(0,friendRequestPage1.getTotalNumberOfElements());
 
         friendRequestRepository.addElement(new FriendRequest(99L,1L,2L,FriendRequestStates.PENDING,LocalDateTime.now()));
 
-        Page<DTOFriendRequest> friendRequestPage2 = friendRequestRepository.findUserFriendRequests(new Pageable(0,2),2L);
+        Page<DTOFriendRequestSender> friendRequestPage2 = friendRequestRepository.findUserFriendRequests(new Pageable(0,2),2L);
         assertEquals(1,friendRequestPage2.getTotalNumberOfElements());
 
-        List<DTOFriendRequest> friendRequests2 = (List<DTOFriendRequest>) friendRequestPage2.getElementsOnPage();
+        List<DTOFriendRequestSender> friendRequests2 = (List<DTOFriendRequestSender>) friendRequestPage2.getElementsOnPage();
         assertEquals(1L,friendRequests2.getFirst().getUserId());
 
-        Page<DTOFriendRequest> friendRequestPage3 = friendRequestRepository.findUserFriendRequests(new Pageable(0,2),1L);
+        Page<DTOFriendRequestSender> friendRequestPage3 = friendRequestRepository.findUserFriendRequests(new Pageable(0,2),1L);
         assertEquals(0,friendRequestPage3.getTotalNumberOfElements());
     }
 }

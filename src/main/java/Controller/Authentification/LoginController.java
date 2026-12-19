@@ -1,5 +1,6 @@
-package Controller;
+package Controller.Authentification;
 
+import Controller.Menu.SocialMediaController;
 import Domain.Objects.User;
 import Service.UserServices.PageUserService;
 import javafx.event.ActionEvent;
@@ -39,6 +40,7 @@ public class LoginController {
             dialog.setScene(new Scene(loader.load()));
             SocialMediaController controller = loader.getController();
             controller.setServices(serviceBundle, pageSize, loggedUser);
+            dialog.setOnCloseRequest(e -> controller.dispose());
             dialog.setTitle(loggedUser.getName() + " " + loggedUser.getFirstName());
             dialog.show();
         }

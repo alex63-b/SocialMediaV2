@@ -1,4 +1,4 @@
-package Controller;
+package Controller.Authentification;
 
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;

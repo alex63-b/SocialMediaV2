@@ -1,10 +1,9 @@
-package Controller;
+package Controller.Reports;
 
 import Controller.Observers.MVCObserver;
 import Domain.Objects.FriendRequest;
 import Domain.Objects.Friendship;
 import Domain.Objects.User;
-import Repository.AbstractRepositories.PagingRepository;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.BasicFriendshipService;
 import Service.Records.FriendCountRecord;
@@ -12,7 +11,6 @@ import Service.Records.FriendDateRecord;
 import Service.ReportServices.ReportService;
 import Service.UserServices.BasicUserService;
 import javafx.application.Platform;
-import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -21,11 +19,8 @@ import javafx.scene.chart.BarChart;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
-import util.datatypes.OrderedPair;
 import util.dto.ServiceDTO;
 import util.event.EntityChangeEvent;
-import util.event.Event;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -151,11 +146,15 @@ public class ReportController {
             }
         }
         else{
-            fromPicker.setValue(endDate.minusDays(1).toLocalDate());
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setContentText("The end date cannot be earlier than the start date!");
-            alert.setTitle("Date choice error");
-            alert.show();
+            if(!alertShown) {
+                alertShown = true;
+                dateReportTable.setItems(FXCollections.emptyObservableList());
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setContentText("The end date cannot be earlier than the start date!");
+                alert.setTitle("Date choice error");
+                alert.show();
+                alertShown = false;
+            }
         }
     }
     private void loadTopN(){

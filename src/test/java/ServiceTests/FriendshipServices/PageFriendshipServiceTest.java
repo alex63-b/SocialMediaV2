@@ -6,28 +6,20 @@ import Domain.Validation.IntegrityValidation.FriendshipValidator;
 import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.PagingRepository;
-import Repository.AbstractRepositories.Repository;
-import Repository.DTO.DTOFriendship;
+import Repository.DTO.DTOFriend;
 import Repository.Exceptions.RepositoryException;
 import Repository.Factory.DBRepositoryFactory;
-import Repository.Factory.RepositoryFactory;
 import Service.Factories.PageServiceFactory;
-import Service.Factories.ServiceFactory;
-import Service.FriendshipServices.BasicFriendshipService;
 import Service.FriendshipServices.PageFriendshipService;
 import TestHelpers.ReloadHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import util.datatypes.OrderedPair;
-import util.datatypes.Pair;
 import util.factory.PropertyFactory;
 
-import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Properties;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -83,11 +75,11 @@ class PageFriendshipServiceTest {
 
         assertThrows(IllegalArgumentException.class,() -> friendService.getUserFriendships(1L,-1));
 
-        List<DTOFriendship> page1 = (List<DTOFriendship>) friendService.getUserFriendships(1L,0).getElementsOnPage();
+        List<DTOFriend> page1 = (List<DTOFriend>) friendService.getUserFriendships(1L,0).getElementsOnPage();
         assertEquals(1,page1.size());
         assertEquals("Luke Scott",page1.getLast().getFriendFirstName());
 
-        List<DTOFriendship> page2 = (List<DTOFriendship>) friendService.getUserFriendships(2L,0).getElementsOnPage();
+        List<DTOFriend> page2 = (List<DTOFriend>) friendService.getUserFriendships(2L,0).getElementsOnPage();
         assertEquals(1,page2.size());
         assertEquals("Luke Scott",page2.getFirst().getFriendFirstName());
 

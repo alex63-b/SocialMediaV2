@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 /**
  * Data-transfer object describing a pending friend request and its sender.
  */
-public class DTOFriendRequest {
+public class DTOFriendRequestSender {
     private final Long userId;
     private final String userFirstName;
     private final String userLastName;
@@ -18,7 +18,7 @@ public class DTOFriendRequest {
      * @param userLastName the sender's last name
      * @param friendRequestDate the date and time of the request
      */
-    public DTOFriendRequest(Long userId, String userFirstName, String userLastName, LocalDateTime friendRequestDate){
+    public DTOFriendRequestSender(Long userId, String userFirstName, String userLastName, LocalDateTime friendRequestDate){
         this.userId = userId;
         this.userFirstName = userFirstName;
         this.userLastName = userLastName;

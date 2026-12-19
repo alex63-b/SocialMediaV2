@@ -2,13 +2,16 @@ package Repository.Factory;
 
 import Domain.Objects.FriendRequest;
 import Domain.Objects.Friendship;
+import Domain.Objects.Message;
 import Domain.Objects.User;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
+import Repository.ConcreteRepositories.DB.MessageDBRepository;
 import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Exceptions.ConfigException;
+import Repository.Helpers.DBLoginParameters;
 import util.datatypes.OrderedPair;
 
 import java.util.Properties;
@@ -108,5 +111,11 @@ public class DBRepositoryFactory implements RepositoryFactory{
         checkDBProperties();
         return new FriendRequestDBRepository(userRepository,friendRequestValidator,
                 properties.getProperty("db.url"),properties.getProperty("db.user"),properties.getProperty("db.password"));
+    }
+
+    public MessageDBRepository createMessageRepository(Validator<Message> messageValidator, Repository<Long, User> userRepository){
+        checkDBProperties();
+        return new MessageDBRepository(messageValidator,userRepository,
+                new DBLoginParameters(properties.getProperty("db.url"),properties.getProperty("db.user"),properties.getProperty("db.password")));
     }
 }

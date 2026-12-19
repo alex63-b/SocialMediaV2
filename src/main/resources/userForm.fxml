@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="Controller.SocialMediaController"
+            fx:controller="Controller.Menu.SocialMediaController"
             stylesheets="@style.css"
             prefWidth="1200" prefHeight="800">
     <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
@@ -16,7 +16,8 @@
                 <Label text="Filter by last name:" styleClass="muted"/>
                 <TextField fx:id="nameFilterTextBox" styleClass="muted" onKeyTyped="#onModifyNameFilter"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="reportButton" text="Reports" onAction="#onReport"/>
+                <Button text="Open chat" onAction="#onOpenChatMenu"/>
+                <Button text="Reports" onAction="#onReport"/>
                 <Button fx:id="unfriendButton" text="Unfriend user" onAction="#onUnfriend"/>
             </HBox>
         </VBox>
@@ -60,6 +61,7 @@
                     <Label fx:id="friendshipPageLabel" styleClass="muted"/>
                 </HBox>
             </VBox>
+
             <VBox spacing="10" alignment="CENTER_LEFT">
                 <TableView fx:id="friendRequestTable">
                     <placeholder><Label text="This user doesn't have any friend requests yet"/></placeholder>

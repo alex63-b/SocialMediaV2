@@ -1,17 +1,17 @@
-package Controller;
+package Controller.Menu;
 
+import Controller.Messages.ChatController;
 import Controller.Observers.MVCObserver;
+import Controller.Reports.ReportController;
 import Domain.Objects.FriendRequest;
 import Domain.Objects.Friendship;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
-import Repository.AbstractRepositories.Repository;
-import Repository.DTO.DTOFriendRequest;
-import Repository.DTO.DTOFriendship;
+import Repository.DTO.DTOFriendRequestSender;
+import Repository.DTO.DTOFriend;
 import Repository.Exceptions.RepositoryException;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
-import Service.ReportServices.ReportService;
 import Service.UserServices.PageUserService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -53,8 +53,6 @@ public class SocialMediaController {
     private int pageSize = 0;
     private User loggedUser = null;
 
-    @FXML private Button reportButton;
-
     @FXML private TableView<User> userTable;
     @FXML private TableColumn<User, Long> userIdColumn;
     @FXML private TableColumn<User, String> firstNameColumn;
@@ -64,22 +62,22 @@ public class SocialMediaController {
     @FXML private Button nextUserButton;
     @FXML private Label userPageLabel;
 
-    @FXML private TableView<DTOFriendship> friendshipTable;
-    @FXML private TableColumn<DTOFriendship, Long> friendIdColumn;
-    @FXML private TableColumn<DTOFriendship, String> friendFirstNameColumn;
-    @FXML private TableColumn<DTOFriendship, String> friendLastNameColumn;
-    @FXML private TableColumn<DTOFriendship, String> dateColumn;
+    @FXML private TableView<DTOFriend> friendshipTable;
+    @FXML private TableColumn<DTOFriend, Long> friendIdColumn;
+    @FXML private TableColumn<DTOFriend, String> friendFirstNameColumn;
+    @FXML private TableColumn<DTOFriend, String> friendLastNameColumn;
+    @FXML private TableColumn<DTOFriend, String> dateColumn;
 
     @FXML private Button previousFriendshipButton;
     @FXML private Button nextFriendshipButton;
     @FXML private Label friendshipPageLabel;
 
-    @FXML private TableView<DTOFriendRequest> friendRequestTable;
+    @FXML private TableView<DTOFriendRequestSender> friendRequestTable;
     
-    @FXML private TableColumn<DTOFriendRequest, Long> fromIdColumn;
-    @FXML private TableColumn<DTOFriendRequest, String> fromFirstNameColumn;
-    @FXML private TableColumn<DTOFriendRequest, String> fromLastNameColumn;
-    @FXML private TableColumn<DTOFriendRequest, String> friendRequestDateColumn;
+    @FXML private TableColumn<DTOFriendRequestSender, Long> fromIdColumn;
+    @FXML private TableColumn<DTOFriendRequestSender, String> fromFirstNameColumn;
+    @FXML private TableColumn<DTOFriendRequestSender, String> fromLastNameColumn;
+    @FXML private TableColumn<DTOFriendRequestSender, String> friendRequestDateColumn;
 
     @FXML private Button previousFriendRequestButton;
     @FXML private Button nextFriendRequestButton;
@@ -293,7 +291,7 @@ public class SocialMediaController {
      */
     @FXML
     public void onAcceptFriendRequest(ActionEvent actionEvent) {
-        DTOFriendRequest friendRequest = friendRequestTable.getSelectionModel().getSelectedItem();
+        DTOFriendRequestSender friendRequest = friendRequestTable.getSelectionModel().getSelectedItem();
         if(friendRequest != null){
             friendRequestService.acceptFriendRequest(friendRequest.getUserId(), loggedUser.getId());
         }
@@ -307,7 +305,7 @@ public class SocialMediaController {
      */
     @FXML
     public void onRejectFriendRequest(ActionEvent actionEvent) {
-        DTOFriendRequest friendRequest = friendRequestTable.getSelectionModel().getSelectedItem();
+        DTOFriendRequestSender friendRequest = friendRequestTable.getSelectionModel().getSelectedItem();
         if(friendRequest != null){
             friendRequestService.rejectFriendRequest(friendRequest.getUserId(), loggedUser.getId());
         }
@@ -330,13 +328,13 @@ public class SocialMediaController {
     }
 
     private void updateFriendshipsTable(){
-        Page<DTOFriendship> page = friendshipService.getUserFriendships(loggedUser.getId(),friendshipPageNumber);
+        Page<DTOFriend> page = friendshipService.getUserFriendships(loggedUser.getId(),friendshipPageNumber);
         totalFriendshipPages = Math.max(1, (page.getTotalNumberOfElements() + pageSize - 1) / pageSize);
         if (friendshipPageNumber >= totalFriendshipPages) {   // e.g. the last movie of the last page was deleted
             friendshipPageNumber = totalFriendshipPages - 1;
             page = friendshipService.getUserFriendships(loggedUser.getId(),friendshipPageNumber);
         }
-        List<DTOFriendship> friendships = new ArrayList<>();
+        List<DTOFriend> friendships = new ArrayList<>();
         page.getElementsOnPage().forEach(friendships::add);
         friendshipTable.setItems(FXCollections.observableList(friendships));
         previousFriendshipButton.setDisable(friendshipPageNumber <= 0);
@@ -345,13 +343,13 @@ public class SocialMediaController {
     }
 
     private void updateFriendRequestsTable(){
-        Page<DTOFriendRequest> page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
+        Page<DTOFriendRequestSender> page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
         totalFriendRequestPages = Math.max(1, (page.getTotalNumberOfElements() + pageSize - 1) / pageSize);
         if (friendRequestPageNumber >= totalFriendRequestPages) {   // e.g. the last movie of the last page was deleted
             friendRequestPageNumber = totalFriendRequestPages - 1;
             page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
         }
-        List<DTOFriendRequest> friendRequests = new ArrayList<>();
+        List<DTOFriendRequestSender> friendRequests = new ArrayList<>();
         page.getElementsOnPage().forEach(friendRequests::add);
         friendRequestTable.setItems(FXCollections.observableList(friendRequests));
         previousFriendRequestButton.setDisable(friendRequestPageNumber <= 0);
@@ -395,18 +393,8 @@ public class SocialMediaController {
      */
     @FXML
     public void onUnfriend(ActionEvent actionEvent) {
-        DTOFriendship selectedFriendship = friendshipTable.getSelectionModel().getSelectedItem();
+        DTOFriend selectedFriendship = friendshipTable.getSelectionModel().getSelectedItem();
         friendshipService.deleteFriendship(selectedFriendship.getFriendId(),loggedUser.getId());
-    }
-
-    /**
-     * Handles cancellation of a pending friend request.
-     *
-     * @param actionEvent the JavaFX action event
-     */
-    @FXML
-    public void onCancelFriendRequest(ActionEvent actionEvent) {
-
     }
 
     /**
@@ -417,5 +405,29 @@ public class SocialMediaController {
     @FXML
     public void onReport(ActionEvent actionEvent) {
         openReports();
+    }
+
+    public void dispose() {
+        userService.removeObserver(userObserver);
+        friendshipService.removeObserver(friendshipObserver);
+        friendRequestService.removeObserver(friendRequestObserver);
+    }
+
+    public void onOpenChatMenu(ActionEvent actionEvent) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/chatForm.fxml"));
+            Stage dialog = new Stage();
+            dialog.setScene(new Scene(loader.load()));
+            ChatController controller = loader.getController();
+            controller.initServices(serviceBundle, pageSize, loggedUser);
+            dialog.setTitle("Chat");
+            dialog.setOnCloseRequest(e -> controller.dispose());
+            dialog.show();
+        }
+        catch (IOException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setContentText("An unexpected error occured: " + e.getMessage());
+            alert.show();
+        }
     }
 }

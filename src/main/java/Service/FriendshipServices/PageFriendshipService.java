@@ -2,18 +2,13 @@ package Service.FriendshipServices;
 
 import Domain.Objects.Friendship;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
-import Repository.DTO.DTOFriendRequest;
-import Repository.DTO.DTOFriendship;
+import Repository.DTO.DTOFriend;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
-import util.datatypes.Pair;
 import util.paging.Page;
 import util.paging.Pageable;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * Provides paged friendship operations for a database-backed friendship repository.
@@ -50,7 +45,7 @@ public class PageFriendshipService extends BasicFriendshipService{
      * @throws IllegalArgumentException if the page number is negative(shouldn't happen naturally)
      */
 
-    public Page<DTOFriendship> getUserFriendships(Long userId, int pageNumber){
+    public Page<DTOFriend> getUserFriendships(Long userId, int pageNumber){
         FriendshipDBRepository friendRepo = (FriendshipDBRepository) friendshipRepo;
         return friendRepo.findFriendsOnPage(userId, new Pageable(pageNumber,pageSize));
     }

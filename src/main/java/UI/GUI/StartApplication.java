@@ -1,21 +1,24 @@
 package UI.GUI;
 
-import Controller.LoginController;
-import Controller.SocialMediaController;
+import Controller.Authentification.LoginController;
 import Domain.Objects.FriendRequest;
 import Domain.Objects.Friendship;
+import Domain.Objects.Message;
 import Domain.Objects.User;
 import Domain.Validation.IntegrityValidation.FriendRequestValidator;
 import Domain.Validation.IntegrityValidation.FriendshipValidator;
+import Domain.Validation.IntegrityValidation.MessageValidator;
 import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
+import Repository.ConcreteRepositories.DB.MessageDBRepository;
 import Repository.Factory.DBRepositoryFactory;
 import Service.Factories.PageServiceFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
+import Service.MessageServices.PageMessageService;
 import Service.ReportServices.ReportService;
 import Service.UserServices.PageUserService;
 import javafx.application.Application;
@@ -42,19 +45,23 @@ public class StartApplication extends Application {
         Validator<User> userValidator = new UserValidator();
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
         Validator<FriendRequest> friendRequestValidator = new FriendRequestValidator();
+        Validator<Message> messageValidator = new MessageValidator(userValidator);
 
         PagingFilteredRepository<Long,User> user_repo = factory.createUserRepository(userValidator);
         PagingRepository<OrderedPair<Long>,Friendship> friendship_repo = factory.createFriendshipRepository(user_repo,friendshipValidator);
         FriendRequestDBRepository friendRequestRepo = factory.createFriendRequestRepository(user_repo,friendRequestValidator);
+        MessageDBRepository messageRepository = factory.createMessageRepository(messageValidator,user_repo);
 
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
         serviceFactory.setProperties(properties);
+
         PageUserService userService = serviceFactory.createUserService(user_repo);
         PageFriendshipService friendshipService = serviceFactory.createFriendshipService(friendship_repo,user_repo);
         PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepo,friendship_repo,user_repo);
         ReportService reportService = serviceFactory.createReportService(friendRequestRepo,friendship_repo,user_repo);
+        PageMessageService messageService = serviceFactory.createMessageService(messageRepository,friendship_repo);
 
-        ServiceDTO serviceBundle = new ServiceDTO(userService,friendshipService,friendRequestService,reportService);
+        ServiceDTO serviceBundle = new ServiceDTO(userService,friendshipService,friendRequestService,reportService,messageService);
         int pageSize = Integer.parseInt(properties.getProperty("db.pageSize"));
 
         newController.initServices(serviceBundle,pageSize);
