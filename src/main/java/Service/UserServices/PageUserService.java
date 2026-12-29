@@ -1,5 +1,7 @@
 package Service.UserServices;
 
+import Domain.Objects.Entity;
+import Domain.Objects.SimpleUser;
 import Domain.Objects.User;
 import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
@@ -19,13 +21,13 @@ import java.util.Optional;
  */
 public class PageUserService extends BasicUserService{
     private final int pageSize;
-    private final PagingFilteredRepository<Long,User> userRepo;
+    private final UserDBRepository userRepo;
     /**
      * This function creates a user service and sets the next available user ID.
      *
      * @param repository the repository used to store and retrieve users;
      */
-    public PageUserService(PagingFilteredRepository<Long, User> repository, int pageSize) {
+    public PageUserService(UserDBRepository repository, int pageSize) {
         this.pageSize = pageSize;
         this.userRepo = repository;
         super(repository);
@@ -66,5 +68,11 @@ public class PageUserService extends BasicUserService{
             return Optional.empty();
         }
         return Optional.of(foundUser.getElementsOnPage().iterator().next());
+    }
+    public List<User> getUserList(List<SimpleUser> simpleUserList){
+        List<Long> idList = simpleUserList.stream()
+                .map(Entity::getId)
+                .toList();
+        return userRepo.findUsersByIds(idList);
     }
 }

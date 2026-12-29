@@ -3,12 +3,13 @@ package Service.MessageServices;
 import Controller.Observers.MVCObservable;
 import Domain.Objects.Friendship;
 import Domain.Objects.Message;
+import Domain.Objects.SimpleUser;
 import Domain.Objects.User;
 import Domain.Validation.ValidationException;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.MessageDBRepository;
 import Repository.DTO.DTOMessageSender;
-import Repository.DTO.DTOSimpleUser;
+import Repository.Exceptions.RepositoryException;
 import util.datatypes.OrderedPair;
 import util.event.EntityChangeEvent;
 import util.event.EntityChangeEventType;
@@ -48,7 +49,7 @@ public class PageMessageService extends MVCObservable<EntityChangeEvent<Message>
     }
 
     public void sendMessage(String message, User from, List<User> to, Long replyId){
-        Message newMessage = new Message(1L,from,to,message, LocalDateTime.now(), replyId);
+        Message newMessage = new Message(-1L,from,to,message, LocalDateTime.now(), replyId);
         validateMessage(newMessage);
         messageRepository.addElement(newMessage);
         notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD,newMessage));
@@ -57,5 +58,20 @@ public class PageMessageService extends MVCObservable<EntityChangeEvent<Message>
 
     public Page<DTOMessageSender> showConversation(Long senderId, Long receiverId, int pageNumber){
         return messageRepository.conversationOnPage(senderId,receiverId,new Pageable(pageNumber,pageSize));
+    }
+
+    public DTOMessageSender getMessageDTO(Long messageId){
+        try {
+            Optional<DTOMessageSender> optionalDTO = messageRepository.convertMessage(messageId);
+            if(optionalDTO.isPresent()){
+                return optionalDTO.get();
+            }
+            else{
+                throw new ValidationException("The message with this ID doesn't exist!");
+            }
+        }
+        catch (RepositoryException e) {
+            throw new ValidationException(e.getMessage());
+        }
     }
 }

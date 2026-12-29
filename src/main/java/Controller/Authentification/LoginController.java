@@ -1,6 +1,7 @@
 package Controller.Authentification;
 
-import Controller.Menu.SocialMediaController;
+import Controller.Menu.FriendRequestController;
+import Controller.Messages.MainController;
 import Domain.Objects.User;
 import Service.UserServices.PageUserService;
 import javafx.event.ActionEvent;
@@ -35,11 +36,11 @@ public class LoginController {
 
     private void openMainForm(User loggedUser){
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/userForm.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/mainForm.fxml"));
             Stage dialog = new Stage();
             dialog.setScene(new Scene(loader.load()));
-            SocialMediaController controller = loader.getController();
-            controller.setServices(serviceBundle, pageSize, loggedUser);
+            MainController controller = loader.getController();
+            controller.initServices(serviceBundle, pageSize, loggedUser);
             dialog.setOnCloseRequest(e -> controller.dispose());
             dialog.setTitle(loggedUser.getName() + " " + loggedUser.getFirstName());
             dialog.show();

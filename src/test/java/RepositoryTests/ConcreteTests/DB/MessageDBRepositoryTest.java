@@ -115,7 +115,7 @@ class MessageDBRepositoryTest {
         MessageDBRepository messageRepository = initializeRepository();
 
         assertThrows(RepositoryException.class, () -> messageRepository.addElement(null));
-        assertThrows(ValidationException.class, () -> messageRepository.addElement(new Message(null,userMap.get(1L), List.of(userMap.get(2L)),"hello there", LocalDateTime.now())));
+        assertThrows(RepositoryException.class, () -> messageRepository.addElement(new Message(null,userMap.get(1L), List.of(userMap.get(2L)),"hello there", LocalDateTime.now())));
 
         assertTrue(messageRepository.findElement(4L).isEmpty());
 
@@ -211,5 +211,27 @@ class MessageDBRepositoryTest {
         Page<DTOMessageSender> messagePage3 = messageRepository.conversationOnPage(2L,9L, new Pageable(0,2));
 
         assertEquals(0,messagePage3.getTotalNumberOfElements());
+    }
+    @Test
+    void convertMessage(){
+        MessageDBRepository messageRepository = initializeRepository();
+
+        assertThrows(RepositoryException.class,() -> messageRepository.convertMessage(-2L));
+        assertThrows(RepositoryException.class,() -> messageRepository.convertMessage(null));
+
+        assertEquals(Optional.empty(),messageRepository.convertMessage(5L));
+
+        Optional<DTOMessageSender> optionalMessageSender = messageRepository.convertMessage(2L);
+
+        assertTrue(optionalMessageSender.isPresent());
+
+        DTOMessageSender messageSender = optionalMessageSender.get();
+
+        assertEquals(2L,messageSender.id());
+        assertEquals("Phil Smith",messageSender.senderLastName());
+        assertEquals("philsmith@gmail.com",messageSender.senderFirstName());
+        assertEquals(LocalDateTime.parse("2025-07-01T22:02:34"),messageSender.date());
+        assertEquals("hello user 1",messageSender.message());
+        assertEquals("hello user 2",messageSender.replyTo());
     }
 }

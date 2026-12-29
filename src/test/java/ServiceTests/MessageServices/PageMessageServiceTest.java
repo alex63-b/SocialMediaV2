@@ -7,6 +7,7 @@ import Domain.Validation.ValidationException;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
 import Repository.ConcreteRepositories.DB.MessageDBRepository;
+import Repository.Exceptions.RepositoryException;
 import Service.Factories.PageServiceFactory;
 import Service.MessageServices.PageMessageService;
 import Repository.DTO.DTOMessageSender;
@@ -39,11 +40,11 @@ class PageMessageServiceTest {
     private static final Friendship friendship1 = new Friendship(user1,user3, LocalDateTime.now());
     private static final Friendship friendship2 = new Friendship(user3,user2, LocalDateTime.now());
 
-
     private static final Message oldMessage = new Message(2L,user2,List.of(user3),"I'll go shopping",LocalDateTime.now());
 
-    private static final DTOMessageSender DTO_MESSAGE_SENDER_1 = new DTOMessageSender(user1.getFirstName(),user1.getName(),"I'll go shopping",LocalDateTime.parse("2024-07-13T15:02:22"),"I want cake");
-    private static final DTOMessageSender DTO_MESSAGE_SENDER_3 = new DTOMessageSender(user3.getFirstName(),user3.getName(),"I'll go shopping",LocalDateTime.parse("2025-07-13T15:02:22"),"I want cake");
+    private static final DTOMessageSender DTO_MESSAGE_SENDER_1 = new DTOMessageSender(1L,user1.getFirstName(),user1.getName(),"I'll go shopping",LocalDateTime.parse("2024-07-13T15:02:22"),"I want cake");
+    private static final DTOMessageSender DTO_MESSAGE_SENDER_2 = new DTOMessageSender(3L,user2.getFirstName(),user2.getName(),"I'll go shopping",LocalDateTime.parse("2025-07-13T15:02:22"),"I want cake");
+    private static final DTOMessageSender DTO_MESSAGE_SENDER_3 = new DTOMessageSender(2L,user3.getFirstName(),user3.getName(),"I'll go shopping",LocalDateTime.parse("2025-07-13T15:02:22"),"I want cake");
 
     private static final String db_config_path = "test_data/Resources/db_test.properties";
 
@@ -55,6 +56,11 @@ class PageMessageServiceTest {
 
     private static void setUpMessageMocks(){
         when(messageRepository.findElement(2L)).thenReturn(Optional.of(oldMessage));
+        when(messageRepository.convertMessage(2L)).thenReturn(Optional.of(DTO_MESSAGE_SENDER_2));
+
+        when(messageRepository.convertMessage(5L)).thenReturn(Optional.empty());
+        when(messageRepository.convertMessage(-2L)).thenThrow(RepositoryException.class);
+        when(messageRepository.convertMessage(null)).thenThrow(RepositoryException.class);
 
         when(messageRepository.conversationOnPage(any(Long.class),any(Long.class),any(Pageable.class))).thenReturn(new Page<>(
                 List.of(DTO_MESSAGE_SENDER_1, DTO_MESSAGE_SENDER_3),2
@@ -109,5 +115,23 @@ class PageMessageServiceTest {
 
         assertEquals(user3.getFirstName(),messageList.getLast().senderFirstName());
         assertEquals(LocalDateTime.parse("2025-07-13T15:02:22"),messageList.getLast().date());
+    }
+
+    @Test
+    void convertMessage(){
+        PageMessageService messageService = initService();
+
+        assertThrows(ValidationException.class,() -> messageService.getMessageDTO(5L));
+        assertThrows(ValidationException.class,() -> messageService.getMessageDTO(-2L));
+        assertThrows(ValidationException.class,() -> messageService.getMessageDTO(null));
+
+        DTOMessageSender messageSender = messageService.getMessageDTO(oldMessage.getId());
+
+        assertEquals(3L,messageSender.id());
+        assertEquals(user2.getName(),messageSender.senderLastName());
+        assertEquals(user2.getFirstName(),messageSender.senderFirstName());
+        assertEquals(DTO_MESSAGE_SENDER_2.date(),messageSender.date());
+        assertEquals(oldMessage.getText(),messageSender.message());
+        assertEquals(DTO_MESSAGE_SENDER_2.replyTo(),messageSender.replyTo());
     }
 }

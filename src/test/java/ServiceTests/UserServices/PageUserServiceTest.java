@@ -1,11 +1,13 @@
 package ServiceTests.UserServices;
 
+import Domain.Objects.SimpleUser;
 import Domain.Objects.User;
 import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
+import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Exceptions.RepositoryException;
 import Repository.Factory.DBRepositoryFactory;
 import Repository.Factory.RepositoryFactory;
@@ -49,7 +51,7 @@ class PageUserServiceTest {
         factory.setProperties(properties);
 
         Validator<User> validator = new UserValidator();
-        PagingFilteredRepository<Long, User> new_repo = factory.createUserRepository(validator);
+        UserDBRepository new_repo = factory.createUserRepository(validator);
 
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
         serviceFactory.setProperties(properties);
@@ -114,5 +116,19 @@ class PageUserServiceTest {
         assertEquals("John Doe",user.getName());
         assertEquals("johnfunny",user.getUsername());
         assertEquals("john123",user.getPassword());
+    }
+
+    @Test
+    void getUserList(){
+        PageUserService service = initializeService();
+
+        List<User> users = service.getUserList(List.of(new SimpleUser(1L,"a","b"),new SimpleUser(3L,"c","d")));
+
+        assertEquals(2,users.size());
+
+        assertEquals(1L,users.getFirst().getId());
+        assertEquals("John Doe",users.getFirst().getName());
+
+        assertEquals(3L,users.getLast().getId());
     }
 }

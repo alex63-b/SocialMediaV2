@@ -218,4 +218,23 @@ public class UserDBTest {
         Page<User> userPage3 = userRepository.findFilteredOnPage(new Pageable(0,2),filter1);
         assertEquals(0,userPage3.getTotalNumberOfElements());
     }
+    @Test
+    void testFindUsersByIds(){
+        UserDBRepository userRepository = initializeRepository();
+
+        assertThrows(RepositoryException.class,() -> userRepository.findUsersByIds(null));
+
+        List<User> users1 = userRepository.findUsersByIds(List.of(1L,3L,-1L));
+        assertEquals(2,users1.size());
+
+        assertEquals(1L,users1.getFirst().getId());
+        assertEquals("John Doe",users1.getFirst().getName());
+
+        assertEquals(3L,users1.getLast().getId());
+
+        List<User> users2 = userRepository.findUsersByIds(List.of(2L,4L,5L));
+
+        assertEquals(1,users2.size());
+        assertEquals(2L,users2.getFirst().getId());
+    }
 }

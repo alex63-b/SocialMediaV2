@@ -72,7 +72,7 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
             String firstName = resultSet.getString("first_name");
             Long id = resultSet.getLong("id");
             LocalDateTime date = resultSet.getTimestamp("friendshipDate").toLocalDateTime();
-            return new DTOFriend(id, name, firstName, date);
+            return new DTOFriend(id, firstName, name, date);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -339,6 +339,36 @@ public class FriendshipDBRepository implements PagingRepository<OrderedPair<Long
                 totalCount = resultSetCount.getInt(1);
             }
             return new Page<>(friends,totalCount);
+        }
+        catch (SQLException e){
+            throw new RepositoryException("The connection to the database couldn't be formed!",e.getCause());
+        }
+    }
+    public Optional<DTOFriend> convertToFriend(Long desiredFriendId, Long otherFriendId){
+        if(desiredFriendId == null || otherFriendId == null){
+            throw new RepositoryException("The friend ID's can't be null!",new IllegalArgumentException());
+        }
+        if(desiredFriendId < 0 || otherFriendId < 0){
+            throw new RepositoryException("The friend ID's can't be negative",new IllegalArgumentException());
+        }
+        String query = "SELECT id,first_name,last_name,friendshipdate FROM friendships INNER JOIN users ON id1=users.id " +
+        "WHERE id1=? AND id2=? " +
+        "UNION " +
+        "SELECT id,first_name,last_name,friendshipdate FROM friendships INNER JOIN users ON id2=users.id " +
+        "WHERE id1=? AND id2=?;";
+        try(Connection connection = DriverManager.getConnection(url,user,password)){
+            PreparedStatement preparedStatement = connection.prepareStatement(query);
+            preparedStatement.setLong(1,desiredFriendId);
+            preparedStatement.setLong(2,otherFriendId);
+            preparedStatement.setLong(3,otherFriendId);
+            preparedStatement.setLong(4,desiredFriendId);
+
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if(resultSet.next()){
+                DTOFriend dtoFriend = getTopDTOFriendship(resultSet);
+                return Optional.of(dtoFriend);
+            }
+            return Optional.empty();
         }
         catch (SQLException e){
             throw new RepositoryException("The connection to the database couldn't be formed!",e.getCause());

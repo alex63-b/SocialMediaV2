@@ -87,13 +87,14 @@ public class MessageDBRepository implements Repository<Long, Message> {
     }
     private DTOMessageSender getTopMessageDTO(ResultSet resultSet){
         try {
-            String nameSender = resultSet.getString(1);
-            String firstNameSender = resultSet.getString(2);
-            String text = resultSet.getString(3);
-            LocalDateTime date = resultSet.getTimestamp(4).toLocalDateTime();
-            String reply = resultSet.getString(5);
+            Long id = resultSet.getLong(1);
+            String nameSender = resultSet.getString(2);
+            String firstNameSender = resultSet.getString(3);
+            String text = resultSet.getString(4);
+            LocalDateTime date = resultSet.getTimestamp(5).toLocalDateTime();
+            String reply = resultSet.getString(6);
 
-            return new DTOMessageSender(nameSender,firstNameSender,text,date,reply);
+            return new DTOMessageSender(id,nameSender,firstNameSender,text,date,reply);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -116,7 +117,7 @@ public class MessageDBRepository implements Repository<Long, Message> {
             throw new RepositoryException("The receiver ID can't be null!",new IllegalArgumentException());
         }
         pageableValidator.validate(pageable);
-        String sql = "SELECT U1.first_name,U1.last_name,M.text,M.date,M2.text FROM messages M " +
+        String sql = "SELECT M.id,U1.first_name,U1.last_name,M.text,M.date,M2.text FROM messages M " +
                 "INNER JOIN message_recipients MR ON M.id = MR.message_id " +
                 "INNER JOIN users U1 ON M.from_id=U1.id " +
                 "LEFT JOIN messages M2 ON M2.id=M.reply_to WHERE (M.from_id=? AND MR.to_id=?) OR (M.from_id=? AND MR.to_id=?) ORDER BY M.date LIMIT ? OFFSET ?";
@@ -275,9 +276,11 @@ public class MessageDBRepository implements Repository<Long, Message> {
         if(new_element == null){
             throw new RepositoryException("The new messsage can't be null!",new InvalidParameterException());
         }
-        messageValidator.validate(new_element);
         if(findElement(new_element.getId()).isPresent()){
             return Optional.empty();
+        }
+        if(new_element.getId() > 0) {
+            messageValidator.validate(new_element);
         }
         try(Connection connection = DriverManager.getConnection(url,user,password)){
             PreparedStatement statement;
@@ -391,6 +394,31 @@ public class MessageDBRepository implements Repository<Long, Message> {
         }
         else{
             throw new RepositoryException("The message can't change users!", new IllegalArgumentException());
+        }
+    }
+    public Optional<DTOMessageSender> convertMessage(Long messageId){
+        if(messageId == null){
+            throw new RepositoryException("The message ID can't be null!",new IllegalArgumentException());
+        }
+        if(messageId < 0){
+            throw new RepositoryException("The message ID can't be negative",new IllegalArgumentException());
+        }
+        String sql = "SELECT M.id,U1.first_name,U1.last_name,M.text,M.date,M2.text FROM messages M " +
+                "INNER JOIN message_recipients MR ON M.id = MR.message_id " +
+                "INNER JOIN users U1 ON M.from_id=U1.id " +
+                "LEFT JOIN messages M2 ON M2.id=M.reply_to WHERE M.id=?;";
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setLong(1,messageId);
+
+            ResultSet resultSet = statement.executeQuery();
+            if(resultSet.next()){
+                return Optional.of(getTopMessageDTO(resultSet));
+            }
+            return Optional.empty();
+        }
+        catch (SQLException e) {
+            throw new RepositoryException("The connection to the message database couldn't be formed!", e.getCause());
         }
     }
 }

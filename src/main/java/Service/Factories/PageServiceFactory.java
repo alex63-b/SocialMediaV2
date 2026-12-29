@@ -26,7 +26,7 @@ import java.util.Properties;
 /**
  * Singleton factory for paged application services.
  */
-public class PageServiceFactory implements ServiceFactory<PagingFilteredRepository<Long,User>, PagingRepository<OrderedPair<Long>,Friendship>>{
+public class PageServiceFactory implements ServiceFactory<UserDBRepository, PagingRepository<OrderedPair<Long>,Friendship>>{
     private static Properties properties;
     private static PageServiceFactory serviceFactory = null;
 
@@ -76,7 +76,7 @@ public class PageServiceFactory implements ServiceFactory<PagingFilteredReposito
      * @return A new user service, which has the given repository.
      */
     @Override
-    public PageUserService createUserService(PagingFilteredRepository<Long, User> userRepository) {
+    public PageUserService createUserService(UserDBRepository userRepository) {
         checkPageParameters();
         return new PageUserService(userRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
     }

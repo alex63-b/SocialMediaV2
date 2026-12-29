@@ -60,4 +60,10 @@ SELECT U1.first_name,U1.last_name,M.text,M.date,M2.text FROM messages M
                 INNER JOIN users U1 ON M.from_id=U1.id
                 LEFT JOIN messages M2 ON M2.id=M.reply_to WHERE (M.from_id=1 AND MR.to_id=2) OR (M.from_id=2 AND MR.to_id=1) ORDER BY M.date LIMIT 2 OFFSET 0;
 
-SELECT M.id,COUNT(*) FROM messages M INNER JOIN message_recipients MR ON M.id = MR.message_id GROUP BY M.id ORDER BY id
+SELECT M.id,COUNT(*) FROM messages M INNER JOIN message_recipients MR ON M.id = MR.message_id GROUP BY M.id ORDER BY id;
+
+SELECT id,first_name,last_name,friendshipdate FROM friendships INNER JOIN users ON id1=users.id
+WHERE id1=3 AND id2=1
+UNION
+SELECT id,first_name,last_name,friendshipdate FROM friendships INNER JOIN users ON id2=users.id
+WHERE id1=1 AND id2=3;

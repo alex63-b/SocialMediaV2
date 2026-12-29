@@ -14,6 +14,7 @@ import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.ConcreteRepositories.DB.MessageDBRepository;
+import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Factory.DBRepositoryFactory;
 import Service.Factories.PageServiceFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
@@ -47,7 +48,7 @@ public class StartApplication extends Application {
         Validator<FriendRequest> friendRequestValidator = new FriendRequestValidator();
         Validator<Message> messageValidator = new MessageValidator(userValidator);
 
-        PagingFilteredRepository<Long,User> user_repo = factory.createUserRepository(userValidator);
+        UserDBRepository user_repo = factory.createUserRepository(userValidator);
         PagingRepository<OrderedPair<Long>,Friendship> friendship_repo = factory.createFriendshipRepository(user_repo,friendshipValidator);
         FriendRequestDBRepository friendRequestRepo = factory.createFriendRequestRepository(user_repo,friendRequestValidator);
         MessageDBRepository messageRepository = factory.createMessageRepository(messageValidator,user_repo);

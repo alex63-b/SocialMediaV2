@@ -187,7 +187,7 @@ public class FriendshipDBTest {
 
         List<DTOFriend> friends1 = (List<DTOFriend>)page1.getElementsOnPage();
         assertEquals(1,friends1.size());
-        assertEquals("John Doe",friends1.getFirst().getFriendFirstName());
+        assertEquals("John Doe",friends1.getFirst().getFriendLastName());
 
         Page<DTOFriend> page2 = friendshipRepo.findFriendsOnPage(1L,new Pageable(2,1));
         List<DTOFriend> friends2 = (List<DTOFriend>)page2.getElementsOnPage();
@@ -197,6 +197,34 @@ public class FriendshipDBTest {
         List<DTOFriend> friends3 = (List<DTOFriend>)page3.getElementsOnPage();
         assertEquals(1,friends3.size());
 
-        assertEquals("Luke Scott",friends3.getFirst().getFriendFirstName());
+        assertEquals("Luke Scott",friends3.getFirst().getFriendLastName());
+    }
+
+    @Test
+    void convertToFriend(){
+        var pair = initFriendshipRepository();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
+
+        assertInstanceOf(FriendshipDBRepository.class,friendship_repo);
+
+        FriendshipDBRepository friendshipRepo = (FriendshipDBRepository) friendship_repo;
+
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(1L,null));
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(null,1L));
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(1L,-1L));
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(-1L,1L));
+
+        assertEquals(Optional.empty(),friendshipRepo.convertToFriend(2L,9L));
+        assertEquals(Optional.empty(),friendshipRepo.convertToFriend(9L,2L));
+
+        Optional<DTOFriend> optionalDTOFriend = friendshipRepo.convertToFriend(1L,3L);
+
+        assertTrue(optionalDTOFriend.isPresent());
+
+        DTOFriend dtoFriend = optionalDTOFriend.get();
+
+        assertEquals("John Doe",dtoFriend.getFriendLastName());
+        assertEquals(1L,dtoFriend.getFriendId());
+        assertEquals(LocalDateTime.parse("2025-12-13T17:02:22"),dtoFriend.getFriendshipDate());
     }
 }

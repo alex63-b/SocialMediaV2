@@ -5,6 +5,7 @@ import Domain.Objects.Friendship;
 import Domain.Validation.IntegrityValidation.FriendRequestValidator;
 import Repository.AbstractRepositories.*;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
+import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Factory.DBRepositoryFactory;
 import Repository.Factory.FileRepositoryFactory;
 import Repository.Observer.ObservableUserRepository;
@@ -77,9 +78,9 @@ class ServiceFactoryTest {
         DBRepositoryFactory newFactory = DBRepositoryFactory.getDBRepositoryFactory();
         newFactory.setProperties(newProperties);
 
-        PagingFilteredRepository<Long,User> dbRepo = newFactory.createUserRepository(userValidator);
+        UserDBRepository dbRepo = newFactory.createUserRepository(userValidator);
 
-        ServiceFactory<PagingFilteredRepository<Long,User>, PagingRepository<OrderedPair<Long>,Friendship>> pageServiceFactory = PageServiceFactory.getPageServiceFactory();
+        ServiceFactory<UserDBRepository, PagingRepository<OrderedPair<Long>,Friendship>> pageServiceFactory = PageServiceFactory.getPageServiceFactory();
         pageServiceFactory.setProperties(newProperties);
 
         BasicUserService userService2 = pageServiceFactory.createUserService(dbRepo);

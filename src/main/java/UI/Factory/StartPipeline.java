@@ -8,6 +8,7 @@ import Domain.Validation.IntegrityValidation.FriendshipValidator;
 import Domain.Validation.IntegrityValidation.UserValidator;
 import Domain.Validation.Validator;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
+import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Observer.ObservableUserRepository;
 import Repository.AbstractRepositories.PagingFilteredRepository;
 import Repository.AbstractRepositories.PagingRepository;
@@ -76,7 +77,7 @@ public class StartPipeline {
         Validator<User> userValidator = new UserValidator();
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
 
-        PagingFilteredRepository<Long,User> user_repo = factory.createUserRepository(userValidator);
+        UserDBRepository user_repo = factory.createUserRepository(userValidator);
         PagingRepository<OrderedPair<Long>,Friendship> friendship_repo = factory.createFriendshipRepository(user_repo,friendshipValidator);
 
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();

@@ -7,18 +7,24 @@
 
 <GridPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="Controller.Messages.ChatController"
+            fx:controller="Controller.Messages.MainController"
             stylesheets="@style.css"
             prefHeight="800.0" prefWidth="1200.0">
     <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
 
     <VBox spacing="10" alignment="CENTER_LEFT">
-        <Button text="Send messages" onAction="#onSendMessage"/>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets bottom="16"/></padding>
+            <Button text="Show friend requests" onAction="#onOpenFriendRequestMenu"/>
+            <Button text="Reports" onAction="#onReport"/>
+            <Button fx:id="unfriendButton" text="Unfriend user" onAction="#onUnfriend"/>
+        </HBox>
         <HBox spacing="10" alignment="CENTER_LEFT">
             <VBox spacing="10" alignment="CENTER_LEFT">
                 <TableView fx:id="chatTable">
                     <placeholder><Label text="No messages to this friend yet"/></placeholder>
                     <columns>
+                        <TableColumn sortable="false" fx:id="messageIdColumn" text="ID" prefWidth="180"/>
                         <TableColumn sortable="false" fx:id="senderFirstNameColumn" text="SENDER FIRST NAME" prefWidth="180"/>
                         <TableColumn sortable="false" fx:id="senderLastNameColumn" text="SENDER LAST NAME" prefWidth="180"/>
                         <TableColumn sortable="false" fx:id="messageDateColumn" text="DATE" prefWidth="180"/>
@@ -36,7 +42,7 @@
                 </HBox>
             </VBox>
             <VBox spacing="10" alignment="CENTER_LEFT">
-                <TableView fx:id="friendshipTable">
+                <TableView fx:id="friendTable">
                     <placeholder><Label text="This user has no friends yet"/></placeholder>
                     <columns>
                         <TableColumn sortable="false" fx:id="friendIdColumn" text="ID" prefWidth="50"/>
@@ -53,6 +59,37 @@
                     <Button fx:id="nextFriendshipButton" text="Next" onAction="#onNextFriendship"/>
                     <Label fx:id="friendshipPageLabel" styleClass="muted"/>
                 </HBox>
+            </VBox>
+        </HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <VBox spacing="10" alignment="CENTER_LEFT">
+                <TableView fx:id="sendToTable">
+                    <placeholder><Label text="This message is sent to no friends yet"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="toId" text="ID" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="toFirstNameColumn" text="FIRST NAME" prefWidth="180"/>
+                        <TableColumn sortable="false" fx:id="toLastNameColumn" text="LAST NAME" prefWidth="180"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="addFriendButton" text="Add friend to message" onAction="#onAddFriend"/>
+                    <Button fx:id="removeFriendButton" text="Remove friend from message" onAction="#onDeleteFriend"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="Message" styleClass="muted"/>
+                <TextField fx:id="messageField" promptText="e.g. Hello" prefWidth="260"/>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="sendMessageButton" text="Send message" onAction="#onSendMessage"/>
+                    <Button fx:id="replyMessageButton" text="Reply to message" onAction="#onReplyMessage"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="10" alignment="BOTTOM_RIGHT">
+                <Label fx:id="friendNotificationLabel" text="New requests: (0)" styleClass="muted"/>
+                <Label fx:id="messageNotificationLabel" text="New messages: (0)" styleClass="muted"/>
             </VBox>
         </HBox>
     </VBox>

@@ -1,14 +1,18 @@
 package Service.FriendshipServices;
 
 import Domain.Objects.Friendship;
+import Domain.Validation.ValidationException;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
 import Repository.DTO.DTOFriend;
+import Repository.Exceptions.RepositoryException;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
 import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import util.paging.Page;
 import util.paging.Pageable;
+
+import java.util.Optional;
 
 /**
  * Provides paged friendship operations for a database-backed friendship repository.
@@ -48,5 +52,21 @@ public class PageFriendshipService extends BasicFriendshipService{
     public Page<DTOFriend> getUserFriendships(Long userId, int pageNumber){
         FriendshipDBRepository friendRepo = (FriendshipDBRepository) friendshipRepo;
         return friendRepo.findFriendsOnPage(userId, new Pageable(pageNumber,pageSize));
+    }
+
+    public DTOFriend getFriendDTO(Long desiredFriendId, Long otherFriendId){
+        FriendshipDBRepository friendRepo = (FriendshipDBRepository) friendshipRepo;
+        try{
+            Optional<DTOFriend> optionalFriend = friendRepo.convertToFriend(desiredFriendId,otherFriendId);
+            if(optionalFriend.isPresent()){
+                return optionalFriend.get();
+            }
+            else{
+                throw new ValidationException("The friendship between these 2 users doesn't exist!");
+            }
+        }
+        catch (RepositoryException e) {
+            throw new ValidationException(e.getMessage());
+        }
     }
 }

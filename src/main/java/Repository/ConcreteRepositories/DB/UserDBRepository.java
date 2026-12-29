@@ -320,4 +320,26 @@ public class UserDBRepository implements PagingFilteredRepository<Long, User> {
             throw new RepositoryException("The connection to the database couldn't be formed!",e.getCause());
         }
     }
+    public List<User> findUsersByIds(List<Long> userIds){
+        if(userIds == null){
+            throw new RepositoryException("The ID list can't be null!",new InvalidParameterException());
+        }
+        try(Connection connection = DriverManager.getConnection(url,user,password)){
+            String sqlQuery = "SELECT * FROM users WHERE id = ANY (?) ORDER BY id";
+            PreparedStatement preparedStatement = connection.prepareStatement(sqlQuery);
+
+            Array sqlIdList = connection.createArrayOf("bigint",userIds.toArray());
+            preparedStatement.setArray(1,sqlIdList);
+
+            ResultSet resultSet = preparedStatement.executeQuery();
+            List<User> userList = new ArrayList<>();
+            while(resultSet.next()){
+                userList.add(getTopUser(resultSet));
+            }
+            return userList;
+        }
+        catch(SQLException ex){
+            throw new RepositoryException("SQL connection error: " + ex.getMessage(), ex.getCause());
+        }
+    }
 }
