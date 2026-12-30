@@ -11,6 +11,7 @@ import Service.FriendshipServices.PageFriendshipService;
 import Service.MessageServices.PageMessageService;
 import Repository.DTO.DTOMessageSender;
 import Service.UserServices.PageUserService;
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.SimpleObjectProperty;
@@ -29,11 +30,13 @@ import util.event.EntityChangeEventType;
 import util.paging.Page;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class MainController {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    @FXML private Label messageStatusLabel;
 
     @FXML private Label friendNotificationLabel;
     @FXML private Label messageNotificationLabel;
@@ -180,37 +183,45 @@ public class MainController {
     }
 
     private void simpleUpdateFriendships(){
-        Page<DTOFriend> page = friendshipService.getUserFriendships(currentUser.getId(),friendshipPageNumber);
+        Platform.runLater(() -> {
+            Page<DTOFriend> page = friendshipService.getUserFriendships(currentUser.getId(), friendshipPageNumber);
 
-        totalFriendshipNumber = page.getTotalNumberOfElements();
-        int totalFriendshipPages = Math.max(1, (totalFriendshipNumber + pageSize - 1) / pageSize);
+            totalFriendshipNumber = page.getTotalNumberOfElements();
+            int totalFriendshipPages = Math.max(1, (totalFriendshipNumber + pageSize - 1) / pageSize);
 
-        List<DTOFriend> friendships = new ArrayList<>();
-        page.getElementsOnPage().forEach(friendships::add);
-        friendTable.setItems(FXCollections.observableList(friendships));
-        friendTable.refresh();
+            if(friendshipPageNumber >= totalFriendshipPages){
+                friendshipPageNumber = totalFriendshipPages - 1;
+            }
 
-        previousFriendshipButton.setDisable(friendshipPageNumber <= 0);
-        nextFriendshipButton.setDisable(friendshipPageNumber + 1 >= totalFriendshipPages);
-        friendshipPageLabel.setText("Page " + (friendshipPageNumber + 1) + " / " + (totalFriendshipPages));
+            List<DTOFriend> friendships = new ArrayList<>();
+            page.getElementsOnPage().forEach(friendships::add);
+            friendTable.setItems(FXCollections.observableList(friendships));
+            friendTable.refresh();
+
+            previousFriendshipButton.setDisable(friendshipPageNumber <= 0);
+            nextFriendshipButton.setDisable(friendshipPageNumber + 1 >= totalFriendshipPages);
+            friendshipPageLabel.setText("Page " + (friendshipPageNumber + 1) + " / " + (totalFriendshipPages));
+        });
     }
 
     private void updateFriendships(EntityChangeEvent<Friendship> friendshipEvent){
         if(friendshipEvent.type() == EntityChangeEventType.DELETE){
-            Friendship deletedFriendship = friendshipEvent.entity();
-            if(deletedFriendship.getFriend1().equals(currentUser) || deletedFriendship.getFriend2().equals(currentUser)){
-                User deletedUser = deletedFriendship.getFriend1();
-                if(deletedUser.getId().equals(currentUser.getId())){
-                    deletedUser = deletedFriendship.getFriend2();
+            Platform.runLater(() -> {
+                Friendship deletedFriendship = friendshipEvent.entity();
+                if (deletedFriendship.getFriend1().equals(currentUser) || deletedFriendship.getFriend2().equals(currentUser)) {
+                    User deletedUser = deletedFriendship.getFriend1();
+                    if (deletedUser.getId().equals(currentUser.getId())) {
+                        deletedUser = deletedFriendship.getFriend2();
+                    }
+                    Long deletedFriendId = deletedUser.getId();
+                    List<DTOFriend> friends = friendTable.getItems().stream()
+                            .filter(friend -> friend.getFriendId().equals(deletedFriendId))
+                            .toList();
+                    if (!friends.isEmpty()) {
+                        simpleUpdateFriendships();
+                    }
                 }
-                Long deletedFriendId = deletedUser.getId();
-                List<DTOFriend> friends = friendTable.getItems().stream()
-                        .filter(friend -> friend.getFriendId().equals(deletedFriendId))
-                        .toList();
-                if(!friends.isEmpty()){
-                    simpleUpdateFriendships();
-                }
-            }
+            });
         }
         else{
             simpleUpdateFriendships();
@@ -218,59 +229,64 @@ public class MainController {
     }
 
     private void simpleUpdateMessages(){
-        DTOFriend currentFriend = friendTable.getSelectionModel().getSelectedItem();
-        if(currentFriend != null) {
-            Page<DTOMessageSender> page = messageService.showConversation(currentUser.getId(), currentFriend.getFriendId(), messagePageNumber);
-            messageCount = page.getTotalNumberOfElements();
-            int totalMessagePages = Math.max(1, (messageCount + pageSize - 1) / pageSize);
+        Platform.runLater(() -> {
+            DTOFriend currentFriend = friendTable.getSelectionModel().getSelectedItem();
+            if (currentFriend != null) {
+                Page<DTOMessageSender> page = messageService.showConversation(currentUser.getId(), currentFriend.getFriendId(), messagePageNumber);
+                messageCount = page.getTotalNumberOfElements();
+                int totalMessagePages = Math.max(1, (messageCount + pageSize - 1) / pageSize);
 
-            List<DTOMessageSender> messageSenders = new ArrayList<>();
-            page.getElementsOnPage().forEach(messageSenders::add);
-            chatTable.setItems(FXCollections.observableList(messageSenders));
-            chatTable.refresh();
+                List<DTOMessageSender> messageSenders = new ArrayList<>();
+                page.getElementsOnPage().forEach(messageSenders::add);
+                chatTable.setItems(FXCollections.observableList(messageSenders));
+                chatTable.refresh();
 
-            previousMessageButton.setDisable(messagePageNumber <= 0);
-            nextMessageButton.setDisable(messagePageNumber + 1 >= totalMessagePages);
-            messagePageLabel.setText("Page " + (messagePageNumber + 1) + " / " + (totalMessagePages));
-            if(!unseenMessageSet.isEmpty()){
-                updateUnseenMessages();
+                previousMessageButton.setDisable(messagePageNumber <= 0);
+                nextMessageButton.setDisable(messagePageNumber + 1 >= totalMessagePages);
+                messagePageLabel.setText("Page " + (messagePageNumber + 1) + " / " + (totalMessagePages));
+                if (!unseenMessageSet.isEmpty()) {
+                    updateUnseenMessages();
+                }
+            } else {
+                chatTable.setItems(FXCollections.observableList(List.of()));
+                chatTable.refresh();
             }
-        }
-        else{
-            chatTable.setItems(FXCollections.observableList(List.of()));
-            chatTable.refresh();
-        }
+        });
     }
 
     private void updateUnseenMessages(){
-        chatTable.getItems().forEach(sender -> {
-            unseenMessageSet.remove(sender.id());
+        Platform.runLater(() -> {
+            chatTable.getItems().forEach(sender -> {
+                unseenMessageSet.remove(sender.id());
+            });
+            messageNotificationLabel.setText("New messages: (" + unseenMessageSet.size() + ")");
         });
-        messageNotificationLabel.setText("New messages: (" + unseenMessageSet.size() + ")");
     }
 
     private void updateMessages(EntityChangeEvent<Message> messageEvent){
         if (messageEvent.type() == EntityChangeEventType.ADD) {
-            Message newMessage = messageEvent.entity();
-            DTOFriend currentFriend = friendTable.getSelectionModel().getSelectedItem();
-            if(currentFriend != null) {
-                boolean goingToSelectedFriend = newMessage.getTo().stream().anyMatch(u -> u.getId().equals(currentFriend.getFriendId()));
-                if (newMessage.getFrom().getId().equals(currentFriend.getFriendId()) || goingToSelectedFriend) {
-                    if (chatTable.getItems().size() < pageSize) {
-                        chatTable.getItems().add(messageService.getMessageDTO(newMessage.getId()));
-                    }
-                    messageCount += 1;
-                    int totalMessagePages = Math.max(1, (messageCount + pageSize - 1) / pageSize);
+            Platform.runLater(() -> {
+                Message newMessage = messageEvent.entity();
+                DTOFriend currentFriend = friendTable.getSelectionModel().getSelectedItem();
+                if (currentFriend != null) {
+                    boolean goingToSelectedFriend = newMessage.getTo().stream().anyMatch(u -> u.getId().equals(currentFriend.getFriendId()));
+                    if (newMessage.getFrom().getId().equals(currentFriend.getFriendId()) || goingToSelectedFriend) {
+                        if (chatTable.getItems().size() < pageSize) {
+                            chatTable.getItems().add(messageService.getMessageDTO(newMessage.getId()));
+                        }
+                        messageCount += 1;
+                        int totalMessagePages = Math.max(1, (messageCount + pageSize - 1) / pageSize);
 
-                    previousMessageButton.setDisable(messagePageNumber <= 0);
-                    nextMessageButton.setDisable(messagePageNumber + 1 >= totalMessagePages);
-                    messagePageLabel.setText("Page " + (messagePageNumber + 1) + " / " + (totalMessagePages));
+                        previousMessageButton.setDisable(messagePageNumber <= 0);
+                        nextMessageButton.setDisable(messagePageNumber + 1 >= totalMessagePages);
+                        messagePageLabel.setText("Page " + (messagePageNumber + 1) + " / " + (totalMessagePages));
+                    }
                 }
-            }
-            if (!messageEvent.entity().getFrom().getId().equals(currentUser.getId())) {
-                unseenMessageSet.add(messageEvent.entity().getId());
-                updateUnseenMessages();
-            }
+                if (!messageEvent.entity().getFrom().getId().equals(currentUser.getId())) {
+                    unseenMessageSet.add(messageEvent.entity().getId());
+                    updateUnseenMessages();
+                }
+            });
         }
         else {
             simpleUpdateMessages();
@@ -278,10 +294,15 @@ public class MainController {
     }
 
     private void updateFriendRequests(EntityChangeEvent<FriendRequest> friendRequestEvent){
-        if(friendRequestEvent.type() == EntityChangeEventType.ADD && friendRequestEvent.entity().getTo().equals(currentUser.getId())){
-            unseenFriendRequestCount += 1;
+        Platform.runLater(() -> {
+            if (friendRequestEvent.type() == EntityChangeEventType.ADD && friendRequestEvent.entity().getTo().equals(currentUser.getId())) {
+                unseenFriendRequestCount += 1;
+            }
+            else if(friendRequestEvent.type() != EntityChangeEventType.ADD){
+                unseenFriendRequestCount = 0;
+            }
             friendNotificationLabel.setText("New requests: (" + unseenFriendRequestCount + ")");
-        }
+        });
     }
 
     public void dispose() {
@@ -293,7 +314,20 @@ public class MainController {
     private void onSendMessage(ActionEvent event) {
         try {
             List<User> userList = userService.getUserList(sendToTable.getItems());
-            messageService.sendMessage(messageField.getText(), currentUser, userList, null);
+            messageStatusLabel.setText("Sending message...");
+            messageService.sendMessage(messageField.getText(), currentUser, userList, null)
+                    .thenAccept(messageEvent ->
+                            Platform.runLater(() -> {
+                                messageService.notifyObservers(messageEvent);
+                                messageStatusLabel.setText("Message sent at " + DATE_FORMAT.format(LocalDateTime.now()));
+                            }))
+                    .exceptionally(ex -> {
+                        messageStatusLabel.setText("Message not sent!");
+                        Alert alert = new Alert(Alert.AlertType.ERROR);
+                        alert.setContentText(ex.getMessage());
+                        alert.show();
+                        return null;
+                    });
         }
         catch (ValidationException | RepositoryException ex){
             Alert alert = new Alert(Alert.AlertType.WARNING);
@@ -307,7 +341,19 @@ public class MainController {
         try {
             List<User> userList = userService.getUserList(sendToTable.getItems());
             Long id = chatTable.getSelectionModel().getSelectedItem().id();
-            messageService.sendMessage(messageField.getText(), currentUser, userList, id);
+            messageStatusLabel.setText("Sending message...");
+            messageService.sendMessage(messageField.getText(), currentUser, userList, id)
+                    .thenAccept(messageEvent -> Platform.runLater(() -> {
+                        messageService.notifyObservers(messageEvent);
+                        messageStatusLabel.setText("Message sent at " + DATE_FORMAT.format(LocalDateTime.now()));
+                    }))
+                    .exceptionally(ex -> {
+                        messageStatusLabel.setText("Message not sent!");
+                        Alert alert = new Alert(Alert.AlertType.ERROR);
+                        alert.setContentText(ex.getMessage());
+                        alert.show();
+                        return null;
+                    });;
         }
         catch (ValidationException | RepositoryException ex){
             Alert alert = new Alert(Alert.AlertType.WARNING);

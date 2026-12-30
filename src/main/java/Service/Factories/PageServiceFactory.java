@@ -22,6 +22,7 @@ import Service.UserServices.PageUserService;
 import util.datatypes.OrderedPair;
 
 import java.util.Properties;
+import java.util.concurrent.ExecutorService;
 
 /**
  * Singleton factory for paged application services.
@@ -102,9 +103,9 @@ public class PageServiceFactory implements ServiceFactory<UserDBRepository, Pagi
      * @return A new friend request service, which uses the given friendship and friend request repositories.
      */
     public PageFriendRequestService createFriendRequestService(FriendRequestDBRepository friendRequestRepository, PagingRepository<OrderedPair<Long>,
-            Friendship> friendshipRepository, PagingRepository<Long, User> userRepository) {
+            Friendship> friendshipRepository, PagingRepository<Long, User> userRepository, BasicFriendshipService friendshipService) {
         checkPageParameters();
-        return new PageFriendRequestService(friendRequestRepository,friendshipRepository,userRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
+        return new PageFriendRequestService(friendRequestRepository,friendshipRepository,userRepository,Integer.parseInt(properties.getProperty("db.pageSize")),friendshipService);
     }
 
     public ReportService createReportService(FriendRequestDBRepository friendRequestDBRepository,
@@ -114,8 +115,8 @@ public class PageServiceFactory implements ServiceFactory<UserDBRepository, Pagi
         return new ReportService(friendRequestDBRepository,friendshipRepository,userRepository);
     }
 
-    public PageMessageService createMessageService(MessageDBRepository messageDBRepository, Repository<OrderedPair<Long>, Friendship> friendshipRepository){
+    public PageMessageService createMessageService(MessageDBRepository messageDBRepository, Repository<OrderedPair<Long>, Friendship> friendshipRepository, ExecutorService executorService){
         checkPageParameters();
-        return new PageMessageService(messageDBRepository,friendshipRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
+        return new PageMessageService(messageDBRepository,friendshipRepository,Integer.parseInt(properties.getProperty("db.pageSize")),executorService);
     }
 }

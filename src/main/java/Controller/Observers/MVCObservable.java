@@ -38,7 +38,7 @@ public class MVCObservable<E extends Event> {
     /**
      * This function notifies all registered observers about a repository update.
      */
-    protected void notifyObservers(E event){
+    public void notifyObservers(E event){
         observers.forEach((observer) -> observer.update(event));
     }
 }

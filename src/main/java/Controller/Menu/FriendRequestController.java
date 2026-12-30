@@ -13,6 +13,7 @@ import Repository.Exceptions.RepositoryException;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.PageFriendshipService;
 import Service.UserServices.PageUserService;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
@@ -233,34 +234,38 @@ public class FriendRequestController {
     }
 
     private void updateUsersTable(){
-        Page<User> page = userService.findNameOnPage(userPageNumber,nameFilterTextBox.getText());
-        totalUserPages = Math.max(1, (page.getTotalNumberOfElements() + pageSize - 1) / pageSize);
-        if (userPageNumber >= totalUserPages) {   // e.g. the last movie of the last page was deleted
-            userPageNumber = totalUserPages - 1;
-            page = userService.findNameOnPage(userPageNumber,nameFilterTextBox.getText());
-        }
-        List<User> users = new ArrayList<>();
-        page.getElementsOnPage().forEach(users::add);
-        userTable.setItems(FXCollections.observableList(users));
-        userTable.refresh();
-        previousUserButton.setDisable(userPageNumber <= 0);
-        nextUserButton.setDisable(userPageNumber + 1 >= totalUserPages);
-        userPageLabel.setText("Page " + (userPageNumber + 1) + " / " + (totalUserPages));
+        Platform.runLater(() -> {
+            Page<User> page = userService.findNameOnPage(userPageNumber, nameFilterTextBox.getText());
+            totalUserPages = Math.max(1, (page.getTotalNumberOfElements() + pageSize - 1) / pageSize);
+            if (userPageNumber >= totalUserPages) {   // e.g. the last movie of the last page was deleted
+                userPageNumber = totalUserPages - 1;
+                page = userService.findNameOnPage(userPageNumber, nameFilterTextBox.getText());
+            }
+            List<User> users = new ArrayList<>();
+            page.getElementsOnPage().forEach(users::add);
+            userTable.setItems(FXCollections.observableList(users));
+            userTable.refresh();
+            previousUserButton.setDisable(userPageNumber <= 0);
+            nextUserButton.setDisable(userPageNumber + 1 >= totalUserPages);
+            userPageLabel.setText("Page " + (userPageNumber + 1) + " / " + (totalUserPages));
+        });
     }
 
     private void updateFriendRequestsTable(){
-        Page<DTOFriendRequestSender> page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
-        totalFriendRequestPages = Math.max(1, (page.getTotalNumberOfElements() + pageSize - 1) / pageSize);
-        if (friendRequestPageNumber >= totalFriendRequestPages) {   // e.g. the last movie of the last page was deleted
-            friendRequestPageNumber = totalFriendRequestPages - 1;
-            page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
-        }
-        List<DTOFriendRequestSender> friendRequests = new ArrayList<>();
-        page.getElementsOnPage().forEach(friendRequests::add);
-        friendRequestTable.setItems(FXCollections.observableList(friendRequests));
-        previousFriendRequestButton.setDisable(friendRequestPageNumber <= 0);
-        nextFriendRequestButton.setDisable(friendRequestPageNumber + 1 >= totalFriendRequestPages);
-        friendRequestPageLabel.setText("Page " + (friendRequestPageNumber + 1) + " / " + (totalFriendRequestPages));
+        Platform.runLater(() -> {
+            Page<DTOFriendRequestSender> page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
+            totalFriendRequestPages = Math.max(1, (page.getTotalNumberOfElements() + pageSize - 1) / pageSize);
+            if (friendRequestPageNumber >= totalFriendRequestPages) {   // e.g. the last movie of the last page was deleted
+                friendRequestPageNumber = totalFriendRequestPages - 1;
+                page = friendRequestService.showUserFriendRequests(loggedUser.getId(), friendRequestPageNumber);
+            }
+            List<DTOFriendRequestSender> friendRequests = new ArrayList<>();
+            page.getElementsOnPage().forEach(friendRequests::add);
+            friendRequestTable.setItems(FXCollections.observableList(friendRequests));
+            previousFriendRequestButton.setDisable(friendRequestPageNumber <= 0);
+            nextFriendRequestButton.setDisable(friendRequestPageNumber + 1 >= totalFriendRequestPages);
+            friendRequestPageLabel.setText("Page " + (friendRequestPageNumber + 1) + " / " + (totalFriendRequestPages));
+        });
     }
 
     /**

@@ -12,6 +12,7 @@ import Repository.Observer.ObservableUserRepository;
 import Service.Factories.ConsoleServiceFactory;
 import Service.Factories.PageServiceFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
+import Service.FriendshipServices.BasicFriendshipService;
 import TestHelpers.ReloadHelper;
 import util.datatypes.OrderedPair;
 import Domain.Objects.User;
@@ -147,7 +148,8 @@ class ServiceFactoryTest {
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
         serviceFactory.setProperties(dbProperties);
 
-        PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userDBRepository);
+        BasicFriendshipService friendshipService = serviceFactory.createFriendshipService(friendshipRepository,userDBRepository);
+        PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userDBRepository,friendshipService);
         assertEquals(0,friendRequestService.showUserFriendRequests(1L,0).getTotalNumberOfElements());
         friendRequestService.sendFriendRequest(1L,2L);
 

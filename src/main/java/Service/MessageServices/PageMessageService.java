@@ -19,13 +19,18 @@ import util.paging.Pageable;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 
 public class PageMessageService extends MVCObservable<EntityChangeEvent<Message>> {
     private final MessageDBRepository messageRepository;
     private final Repository<OrderedPair<Long>,Friendship> friendshipRepository;
     private final int pageSize;
+    private final ExecutorService executorService;
 
-    public PageMessageService(MessageDBRepository messageRepository, Repository<OrderedPair<Long>, Friendship> friendshipRepository, int pageSize){
+    public PageMessageService(MessageDBRepository messageRepository, Repository<OrderedPair<Long>, Friendship> friendshipRepository,
+                              int pageSize, ExecutorService executorService){
+        this.executorService = executorService;
         this.messageRepository = messageRepository;
         this.friendshipRepository = friendshipRepository;
         this.pageSize = pageSize;
@@ -48,11 +53,20 @@ public class PageMessageService extends MVCObservable<EntityChangeEvent<Message>
         }
     }
 
-    public void sendMessage(String message, User from, List<User> to, Long replyId){
-        Message newMessage = new Message(-1L,from,to,message, LocalDateTime.now(), replyId);
-        validateMessage(newMessage);
-        messageRepository.addElement(newMessage);
-        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD,newMessage));
+    public CompletableFuture<EntityChangeEvent<Message>> sendMessage(String message, User from, List<User> to, Long replyId){
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                Thread.sleep(3000);
+            }
+            catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("The thread has been interrupted unexpectedly!");
+            }
+            Message newMessage = new Message(-1L,from,to,message, LocalDateTime.now(), replyId);
+            validateMessage(newMessage);
+            messageRepository.addElement(newMessage);
+            return new EntityChangeEvent<>(EntityChangeEventType.ADD,newMessage);
+        },executorService);
     }
 
 

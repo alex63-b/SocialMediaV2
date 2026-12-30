@@ -10,6 +10,7 @@ import Repository.AbstractRepositories.PagingRepository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.DTO.DTOFriendRequestSender;
 import Repository.Helpers.SQLCondition;
+import Service.FriendshipServices.BasicFriendshipService;
 import util.datatypes.OrderedPair;
 import util.event.EntityChangeEvent;
 import util.event.EntityChangeEventType;
@@ -30,6 +31,7 @@ public class PageFriendRequestService extends MVCObservable<EntityChangeEvent<Fr
     private final PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository;
     private final PagingRepository<Long, User> userRepository;
     private final int pageSize;
+    private final BasicFriendshipService friendshipService;
 
     /**
      * Creates a paged friend-request service.
@@ -39,11 +41,12 @@ public class PageFriendRequestService extends MVCObservable<EntityChangeEvent<Fr
      * @param userRepository the user repository
      * @param pageSize the number of requests displayed per page
      */
-    public PageFriendRequestService(FriendRequestDBRepository friendRequestRepository, PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository, PagingRepository<Long, User> userRepository, int pageSize){
+    public PageFriendRequestService(FriendRequestDBRepository friendRequestRepository, PagingRepository<OrderedPair<Long>, Friendship> friendshipRepository, PagingRepository<Long, User> userRepository, int pageSize, BasicFriendshipService friendshipService){
         this.friendRequestRepository = friendRequestRepository;
         this.friendshipRepository = friendshipRepository;
         this.userRepository = userRepository;
         this.pageSize = pageSize;
+        this.friendshipService = friendshipService;
     }
 
     /**
@@ -113,7 +116,7 @@ public class PageFriendRequestService extends MVCObservable<EntityChangeEvent<Fr
         Optional<User> user2 = userRepository.findElement(idReceiver);
 
         if(user1.isPresent() && user2.isPresent()){
-            friendshipRepository.addElement(new Friendship(user1.get(),user2.get(),LocalDateTime.now()));
+            friendshipService.addFriendship(user1.get().getId(),user2.get().getId());
             FriendRequest oldFriendRequest = new FriendRequest(friendRequest.getId(),friendRequest.getFrom(),friendRequest.getTo(),FriendRequestStates.PENDING,friendRequest.getDate());
 
             notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE,friendRequest,oldFriendRequest));

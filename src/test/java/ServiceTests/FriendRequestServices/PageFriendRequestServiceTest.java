@@ -12,6 +12,7 @@ import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Helpers.SQLCondition;
 import Service.Factories.PageServiceFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
+import Service.FriendshipServices.BasicFriendshipService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -37,6 +38,8 @@ class PageFriendRequestServiceTest {
     private static final User user1 = new User(1L,"John Doe","johndoe@gmail.com","john","doe123");
     private static final User user2 = new User(2L,"Phil Smith","philsmith@gmail.com","john","doe123");
 
+    private static final Friendship friendship1 = new Friendship(user1,user2,LocalDateTime.now());
+
     private final static FriendRequest pendingFriendRequest = new FriendRequest(1L,1L,2L,FriendRequestStates.PENDING,LocalDateTime.MIN);
 
     private static final String db_config_path = "test_data/Resources/db_test.properties";
@@ -47,6 +50,7 @@ class PageFriendRequestServiceTest {
     }
     private static void setUpFriendshipMock(){
         when(friendshipRepository.findElement(new OrderedPair<>(1L,2L))).thenReturn(Optional.empty());
+        when(friendshipRepository.addElement(friendship1)).thenReturn(Optional.of(friendship1));
     }
     private static void setUpFriendRequestMock(){
         when(friendRequestRepository.findFilteredOnPage(any(Pageable.class),any(SQLCondition.class))).thenReturn(new Page<>(List.of(pendingFriendRequest),1));
@@ -64,7 +68,9 @@ class PageFriendRequestServiceTest {
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
         serviceFactory.setProperties(properties);
 
-        return serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userRepository);
+        BasicFriendshipService friendshipService = serviceFactory.createFriendshipService(friendshipRepository,userRepository);
+
+        return serviceFactory.createFriendRequestService(friendRequestRepository,friendshipRepository,userRepository,friendshipService);
     }
     @Test
     void sendFriendRequestToYourself() {

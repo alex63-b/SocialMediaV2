@@ -11,6 +11,7 @@ import Repository.Exceptions.RepositoryException;
 import Service.Factories.PageServiceFactory;
 import Service.MessageServices.PageMessageService;
 import Repository.DTO.DTOMessageSender;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -24,6 +25,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,6 +53,8 @@ class PageMessageServiceTest {
 
     private static final String db_config_path = "test_data/Resources/db_test.properties";
 
+    private static ExecutorService executorService;
+
     private static void setUpFriendshipMocks(){
         when(friendshipRepository.findElement(new OrderedPair<>(1L,3L))).thenReturn(Optional.of(friendship1));
         when(friendshipRepository.findElement(new OrderedPair<>(1L,2L))).thenReturn(Optional.empty());
@@ -69,8 +76,14 @@ class PageMessageServiceTest {
 
     @BeforeAll
     public static void setUpMocks(){
+        executorService = Executors.newFixedThreadPool(1);
         setUpFriendshipMocks();
         setUpMessageMocks();
+    }
+
+    @AfterAll
+    public static void shutdownExecutor(){
+        executorService.shutdown();
     }
 
     private PageMessageService initService(){
@@ -80,25 +93,30 @@ class PageMessageServiceTest {
         PageServiceFactory serviceFactory = PageServiceFactory.getPageServiceFactory();
         serviceFactory.setProperties(properties);
 
-        return serviceFactory.createMessageService(messageRepository,friendshipRepository);
+        return serviceFactory.createMessageService(messageRepository,friendshipRepository,executorService);
     }
 
     @Test
     void sendMessageToNonFriend() {
         PageMessageService messageService = initService();
-        assertThrows(ValidationException.class,() -> messageService.sendMessage("Look at this reel!",user1, List.of(user1,user2),null));
+        CompletionException ex =
+                assertThrows(CompletionException.class,() -> messageService.sendMessage("Look at this reel!",user1, List.of(user1,user2),null).join());
+        assertInstanceOf(ValidationException.class,ex.getCause());
+        //assertThrows(ValidationException.class,() -> messageService.sendMessage("Look at this reel!",user1, List.of(user1,user2),null));
     }
 
     @Test
     void sendEmptyMessage(){
         PageMessageService messageService = initService();
-        assertThrows(ValidationException.class,() -> messageService.sendMessage("",user1, List.of(user1,user3), null));
+        CompletionException ex = assertThrows(CompletionException.class,() -> messageService.sendMessage("",user1, List.of(user1,user3), null).join());
+        assertInstanceOf(ValidationException.class,ex.getCause());
     }
 
     @Test
     void sendReplyFirst(){
         PageMessageService messageService = initService();
-        assertThrows(ValidationException.class,() -> messageService.sendMessage("Look at this reel!",user1, List.of(user1,user3), 2L));
+        CompletionException ex = assertThrows(CompletionException.class,() -> messageService.sendMessage("Look at this reel!",user1, List.of(user1,user3), 2L).join());
+        assertInstanceOf(ValidationException.class,ex.getCause());
     }
 
     @Test

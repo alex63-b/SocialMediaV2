@@ -31,11 +31,16 @@ import util.dto.ServiceDTO;
 import util.factory.PropertyFactory;
 
 import java.util.Properties;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * JavaFX entry point that initializes services and displays the main window.
  */
 public class StartApplication extends Application {
+
+    ExecutorService executorService = Executors.newFixedThreadPool(1);
     private void loadServices(LoginController newController){
         PropertyFactory propertyFactory = PropertyFactory.getPropertyFactory();
         Properties properties = propertyFactory.propertiesFromConfigFile("config/config.properties");
@@ -58,9 +63,9 @@ public class StartApplication extends Application {
 
         PageUserService userService = serviceFactory.createUserService(user_repo);
         PageFriendshipService friendshipService = serviceFactory.createFriendshipService(friendship_repo,user_repo);
-        PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepo,friendship_repo,user_repo);
+        PageFriendRequestService friendRequestService = serviceFactory.createFriendRequestService(friendRequestRepo,friendship_repo,user_repo,friendshipService);
         ReportService reportService = serviceFactory.createReportService(friendRequestRepo,friendship_repo,user_repo);
-        PageMessageService messageService = serviceFactory.createMessageService(messageRepository,friendship_repo);
+        PageMessageService messageService = serviceFactory.createMessageService(messageRepository,friendship_repo,executorService);
 
         ServiceDTO serviceBundle = new ServiceDTO(userService,friendshipService,friendRequestService,reportService,messageService);
         int pageSize = Integer.parseInt(properties.getProperty("db.pageSize"));
@@ -91,5 +96,9 @@ public class StartApplication extends Application {
 
         primaryStage.setTitle("Login");
         primaryStage.show();
+    }
+    @Override
+    public void stop(){
+        executorService.shutdown();
     }
 }

@@ -86,6 +86,7 @@
                     <Button fx:id="sendMessageButton" text="Send message" onAction="#onSendMessage"/>
                     <Button fx:id="replyMessageButton" text="Reply to message" onAction="#onReplyMessage"/>
                 </HBox>
+                <Label fx:id="messageStatusLabel" styleClass="muted"/>
             </VBox>
             <VBox spacing="10" alignment="BOTTOM_RIGHT">
                 <Label fx:id="friendNotificationLabel" text="New requests: (0)" styleClass="muted"/>
