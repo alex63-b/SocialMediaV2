@@ -5,9 +5,7 @@ import java.util.HashSet;
 /**
  * This class represents a user with a name, first name, ID, and a set of friends.
  */
-public class User extends Entity<Long>{
-    private final String name;
-    private final String firstName;
+public class User extends SimpleUser{
     private final String username;
     private final String password;
 
@@ -18,9 +16,7 @@ public class User extends Entity<Long>{
      * @param firstName the user's first name;
      */
     public User(Long id, String name, String firstName, String username, String password){
-        super(id);
-        this.name = name;
-        this.firstName = firstName;
+        super(id,name,firstName);
         this.username = username;
         this.password = password;
     }
@@ -32,23 +28,7 @@ public class User extends Entity<Long>{
      *         {@code false} otherwise;
      */
     public boolean equalsEveryField(User user2){
-        return name.equals(user2.name) && firstName.equals(user2.getFirstName()) && username.equals(user2.getUsername()) && password.equals(user2.getPassword());
-    }
-
-    /**
-     * This function returns the user's name.
-     * @return the user's name;
-     */
-    public String getName() {
-        return name;
-    }
-
-    /**
-     * This function returns the user's first name.
-     * @return the user's first name;
-     */
-    public String getFirstName() {
-        return firstName;
+        return super.equalsEveryField(user2) && username.equals(user2.getUsername()) && password.equals(user2.getPassword());
     }
 
     /**
@@ -65,14 +45,5 @@ public class User extends Entity<Long>{
      */
     public String getPassword() {
         return password;
-    }
-
-    /**
-     * This function returns a string representation of the user.
-     * @return a description containing the user's ID, name, and first name;
-     */
-    @Override
-    public String toString(){
-        return id + ". The user " + name + " " + firstName + ";";
     }
 }

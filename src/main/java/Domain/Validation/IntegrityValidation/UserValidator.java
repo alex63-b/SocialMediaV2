@@ -14,6 +14,9 @@ public class UserValidator implements Validator<User> {
      * @throws ValidationException if the ID is zero or negative;
      */
     private void validateId(Long id) throws ValidationException{
+        if(id == null){
+            throw new ValidationException("The ID can't be empty!");
+        }
         if(id <= 0){
             throw new ValidationException("The ID cannot be a negative number or zero!");
         }
@@ -25,7 +28,7 @@ public class UserValidator implements Validator<User> {
      * @throws ValidationException if the name is empty;
      */
     private void validateName(String name) throws ValidationException{
-        if(name.isEmpty()){
+        if(name == null || name.isEmpty()){
             throw new ValidationException("The name cannot be empty!");
         }
     }
@@ -36,7 +39,7 @@ public class UserValidator implements Validator<User> {
      * @throws ValidationException if the first name is empty;
      */
     private void validateFirstName(String firstName) throws ValidationException{
-        if(firstName.isEmpty()){
+        if(firstName == null || firstName.isEmpty()){
             throw new ValidationException("The first name cannot be empty!");
         }
     }
@@ -47,7 +50,7 @@ public class UserValidator implements Validator<User> {
      * @throws ValidationException if the username is empty;
      */
     private void validateUsername(String username) throws ValidationException{
-        if(username.isEmpty()){
+        if(username == null || username.isEmpty()){
             throw new ValidationException("The username cannot be empty!");
         }
     }
@@ -58,7 +61,7 @@ public class UserValidator implements Validator<User> {
      * @throws ValidationException if the password is empty;
      */
     private void validatePassword(String password) throws ValidationException{
-        if(password.isEmpty()){
+        if(password == null || password.isEmpty()){
             throw new ValidationException("The password cannot be empty!");
         }
     }

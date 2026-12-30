@@ -2,15 +2,11 @@ package UI.Console;
 
 import Domain.Objects.Friendship;
 import Domain.Objects.User;
-import Repository.DTO.DTOFriendship;
-import Service.FriendshipServices.BasicFriendshipService;
+import Repository.DTO.DTOFriend;
 import Service.FriendshipServices.PageFriendshipService;
-import Service.UserServices.BasicUserService;
 import Service.UserServices.PageUserService;
-import util.datatypes.Pair;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
@@ -154,7 +150,7 @@ public class PageConsoleMenu extends ConsoleMenu{
             String option = "?";
             while (!Objects.equals(option, "q")) {
                 System.out.println("You are on page " + pageNumber);
-                List<DTOFriendship> friendshipList = (List<DTOFriendship>) fService.getUserFriendships(idNumber,pageNumber).getElementsOnPage();
+                List<DTOFriend> friendshipList = (List<DTOFriend>) fService.getUserFriendships(idNumber,pageNumber).getElementsOnPage();
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
                 friendshipList.forEach((pair) -> {
                     System.out.println(pair.getFriendFirstName() + ", friends from " + pair.getFriendshipDate().format(formatter));

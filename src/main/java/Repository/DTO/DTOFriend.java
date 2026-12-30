@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 /**
  * Data-transfer object describing a friendship and its friend.
  */
-public class DTOFriendship {
+public class DTOFriend {
     private final Long friendId;
     private final String friendFirstName;
     private final String friendLastName;
@@ -18,7 +18,7 @@ public class DTOFriendship {
      * @param friendLastName the friend's last name
      * @param friendshipDate the date and time the friendship was created
      */
-    public DTOFriendship(Long friendId, String friendFirstName, String friendLastName, LocalDateTime friendshipDate){
+    public DTOFriend(Long friendId, String friendFirstName, String friendLastName, LocalDateTime friendshipDate){
         this.friendId = friendId;
         this.friendFirstName = friendFirstName;
         this.friendLastName = friendLastName;

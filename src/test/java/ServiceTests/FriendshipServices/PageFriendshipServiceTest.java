@@ -4,30 +4,24 @@ import Domain.Objects.Friendship;
 import Domain.Objects.User;
 import Domain.Validation.IntegrityValidation.FriendshipValidator;
 import Domain.Validation.IntegrityValidation.UserValidator;
+import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.PagingRepository;
-import Repository.AbstractRepositories.Repository;
-import Repository.DTO.DTOFriendship;
+import Repository.DTO.DTOFriend;
 import Repository.Exceptions.RepositoryException;
 import Repository.Factory.DBRepositoryFactory;
-import Repository.Factory.RepositoryFactory;
 import Service.Factories.PageServiceFactory;
-import Service.Factories.ServiceFactory;
-import Service.FriendshipServices.BasicFriendshipService;
 import Service.FriendshipServices.PageFriendshipService;
 import TestHelpers.ReloadHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import util.datatypes.OrderedPair;
-import util.datatypes.Pair;
 import util.factory.PropertyFactory;
 
-import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Properties;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -83,14 +77,28 @@ class PageFriendshipServiceTest {
 
         assertThrows(IllegalArgumentException.class,() -> friendService.getUserFriendships(1L,-1));
 
-        List<DTOFriendship> page1 = (List<DTOFriendship>) friendService.getUserFriendships(1L,0).getElementsOnPage();
+        List<DTOFriend> page1 = (List<DTOFriend>) friendService.getUserFriendships(1L,0).getElementsOnPage();
         assertEquals(1,page1.size());
-        assertEquals("Luke Scott",page1.getLast().getFriendFirstName());
+        assertEquals("Luke Scott",page1.getLast().getFriendLastName());
 
-        List<DTOFriendship> page2 = (List<DTOFriendship>) friendService.getUserFriendships(2L,0).getElementsOnPage();
+        List<DTOFriend> page2 = (List<DTOFriend>) friendService.getUserFriendships(2L,0).getElementsOnPage();
         assertEquals(1,page2.size());
-        assertEquals("Luke Scott",page2.getFirst().getFriendFirstName());
+        assertEquals("Luke Scott",page2.getFirst().getFriendLastName());
 
         assertThrows(RepositoryException.class,() -> friendService.getUserFriendships(-1L,0));
+    }
+
+    @Test
+    void getFriendDTO(){
+        PageFriendshipService friendService = initializeService();
+
+        assertThrows(ValidationException.class,() -> friendService.getFriendDTO(1L,null));
+        assertThrows(ValidationException.class,() -> friendService.getFriendDTO(1L,2L));
+
+        DTOFriend dtoFriend = friendService.getFriendDTO(1L,3L);
+
+        assertEquals("John Doe",dtoFriend.getFriendLastName());
+        assertEquals(1L,dtoFriend.getFriendId());
+        assertEquals(LocalDateTime.parse("2025-12-13T17:02:22"),dtoFriend.getFriendshipDate());
     }
 }

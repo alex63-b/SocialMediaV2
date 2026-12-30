@@ -22,3 +22,4 @@ CREATE TABLE IF NOT EXISTS friend_requests (
     );
 DROP TABLE testFriendships;
 DROP TABLE testUsers;
+SELECT * FROM messages;

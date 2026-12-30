@@ -7,11 +7,10 @@ import Domain.Validation.IntegrityValidation.PageableValidator;
 import Domain.Validation.ValidationException;
 import Domain.Validation.Validator;
 import Repository.AbstractRepositories.PagingFilteredRepository;
-import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.Exceptions.RepositoryException;
 import Repository.Helpers.SQLCondition;
-import Repository.DTO.DTOFriendRequest;
+import Repository.DTO.DTOFriendRequestSender;
 import util.paging.Page;
 import util.paging.Pageable;
 
@@ -65,13 +64,13 @@ public class FriendRequestDBRepository implements PagingFilteredRepository<Long,
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
         }
     }
-    private DTOFriendRequest getTopDTOFriendRequest(ResultSet resultSet){
+    private DTOFriendRequestSender getTopDTOFriendRequest(ResultSet resultSet){
         try {
             Long userId = resultSet.getLong("from_id");
             String firstName = resultSet.getString("first_name");
             String lastName = resultSet.getString("last_name");
             LocalDateTime dateTime = resultSet.getTimestamp("date").toLocalDateTime();
-            return new DTOFriendRequest(userId,firstName,lastName,dateTime);
+            return new DTOFriendRequestSender(userId,firstName,lastName,dateTime);
         }
         catch (SQLException e){
             throw new RepositoryException("The column names couldn't be found!",e.getCause());
@@ -316,7 +315,7 @@ public class FriendRequestDBRepository implements PagingFilteredRepository<Long,
      * @param userId the receiving user's identifier
      * @return a page of pending friend-request view objects
      */
-    public Page<DTOFriendRequest> findUserFriendRequests(Pageable pageable, Long userId){
+    public Page<DTOFriendRequestSender> findUserFriendRequests(Pageable pageable, Long userId){
         if(pageable == null){
             throw new RepositoryException("The pageable object can't be null!",new InvalidParameterException());
         }
@@ -335,7 +334,7 @@ public class FriendRequestDBRepository implements PagingFilteredRepository<Long,
             preparedStatement.setInt(3,pageable.getPageNumber() * pageable.getPageSize());
             ResultSet resultSet = preparedStatement.executeQuery();
 
-            List<DTOFriendRequest> friendRequests = new ArrayList<>();
+            List<DTOFriendRequestSender> friendRequests = new ArrayList<>();
 
             while(resultSet.next()){
                 friendRequests.add(getTopDTOFriendRequest(resultSet));

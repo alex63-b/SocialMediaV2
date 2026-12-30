@@ -2,7 +2,7 @@ package RepositoryTests.ConcreteTests.DB;
 
 import Domain.Objects.Friendship;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
-import Repository.DTO.DTOFriendship;
+import Repository.DTO.DTOFriend;
 import Repository.Factory.DBRepositoryFactory;
 import TestHelpers.ReloadHelper;
 import util.datatypes.OrderedPair;
@@ -182,21 +182,49 @@ public class FriendshipDBTest {
         assertThrows(RepositoryException.class,() -> friendshipRepo.findFriendsOnPage(null,new Pageable(1,2)));
         assertThrows(IllegalArgumentException.class,() -> friendshipRepo.findFriendsOnPage(1L,new Pageable(-1,2)));
 
-        Page<DTOFriendship> page1 = friendshipRepo.findFriendsOnPage(3L,new Pageable(0,1));
+        Page<DTOFriend> page1 = friendshipRepo.findFriendsOnPage(3L,new Pageable(0,1));
         assertEquals(2,page1.getTotalNumberOfElements());
 
-        List<DTOFriendship> friends1 = (List<DTOFriendship>)page1.getElementsOnPage();
+        List<DTOFriend> friends1 = (List<DTOFriend>)page1.getElementsOnPage();
         assertEquals(1,friends1.size());
-        assertEquals("John Doe",friends1.getFirst().getFriendFirstName());
+        assertEquals("John Doe",friends1.getFirst().getFriendLastName());
 
-        Page<DTOFriendship> page2 = friendshipRepo.findFriendsOnPage(1L,new Pageable(2,1));
-        List<DTOFriendship> friends2 = (List<DTOFriendship>)page2.getElementsOnPage();
+        Page<DTOFriend> page2 = friendshipRepo.findFriendsOnPage(1L,new Pageable(2,1));
+        List<DTOFriend> friends2 = (List<DTOFriend>)page2.getElementsOnPage();
         assertEquals(0,friends2.size());
 
-        Page<DTOFriendship> page3 = friendshipRepo.findFriendsOnPage(2L,new Pageable(0,16));
-        List<DTOFriendship> friends3 = (List<DTOFriendship>)page3.getElementsOnPage();
+        Page<DTOFriend> page3 = friendshipRepo.findFriendsOnPage(2L,new Pageable(0,16));
+        List<DTOFriend> friends3 = (List<DTOFriend>)page3.getElementsOnPage();
         assertEquals(1,friends3.size());
 
-        assertEquals("Luke Scott",friends3.getFirst().getFriendFirstName());
+        assertEquals("Luke Scott",friends3.getFirst().getFriendLastName());
+    }
+
+    @Test
+    void convertToFriend(){
+        var pair = initFriendshipRepository();
+        Repository<OrderedPair<Long>,Friendship> friendship_repo = pair.first();
+
+        assertInstanceOf(FriendshipDBRepository.class,friendship_repo);
+
+        FriendshipDBRepository friendshipRepo = (FriendshipDBRepository) friendship_repo;
+
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(1L,null));
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(null,1L));
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(1L,-1L));
+        assertThrows(RepositoryException.class,() -> friendshipRepo.convertToFriend(-1L,1L));
+
+        assertEquals(Optional.empty(),friendshipRepo.convertToFriend(2L,9L));
+        assertEquals(Optional.empty(),friendshipRepo.convertToFriend(9L,2L));
+
+        Optional<DTOFriend> optionalDTOFriend = friendshipRepo.convertToFriend(1L,3L);
+
+        assertTrue(optionalDTOFriend.isPresent());
+
+        DTOFriend dtoFriend = optionalDTOFriend.get();
+
+        assertEquals("John Doe",dtoFriend.getFriendLastName());
+        assertEquals(1L,dtoFriend.getFriendId());
+        assertEquals(LocalDateTime.parse("2025-12-13T17:02:22"),dtoFriend.getFriendshipDate());
     }
 }

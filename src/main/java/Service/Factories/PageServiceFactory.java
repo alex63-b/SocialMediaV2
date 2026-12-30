@@ -8,23 +8,26 @@ import Repository.AbstractRepositories.PagingRepository;
 import Repository.AbstractRepositories.Repository;
 import Repository.ConcreteRepositories.DB.FriendRequestDBRepository;
 import Repository.ConcreteRepositories.DB.FriendshipDBRepository;
+import Repository.ConcreteRepositories.DB.MessageDBRepository;
 import Repository.ConcreteRepositories.DB.UserDBRepository;
 import Repository.Exceptions.ConfigException;
 import Repository.Factory.DBRepositoryFactory;
 import Service.FriendRequestServices.PageFriendRequestService;
 import Service.FriendshipServices.BasicFriendshipService;
 import Service.FriendshipServices.PageFriendshipService;
+import Service.MessageServices.PageMessageService;
 import Service.ReportServices.ReportService;
 import Service.UserServices.BasicUserService;
 import Service.UserServices.PageUserService;
 import util.datatypes.OrderedPair;
 
 import java.util.Properties;
+import java.util.concurrent.ExecutorService;
 
 /**
  * Singleton factory for paged application services.
  */
-public class PageServiceFactory implements ServiceFactory<PagingFilteredRepository<Long,User>, PagingRepository<OrderedPair<Long>,Friendship>>{
+public class PageServiceFactory implements ServiceFactory<UserDBRepository, PagingRepository<OrderedPair<Long>,Friendship>>{
     private static Properties properties;
     private static PageServiceFactory serviceFactory = null;
 
@@ -74,7 +77,7 @@ public class PageServiceFactory implements ServiceFactory<PagingFilteredReposito
      * @return A new user service, which has the given repository.
      */
     @Override
-    public PageUserService createUserService(PagingFilteredRepository<Long, User> userRepository) {
+    public PageUserService createUserService(UserDBRepository userRepository) {
         checkPageParameters();
         return new PageUserService(userRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
     }
@@ -100,9 +103,9 @@ public class PageServiceFactory implements ServiceFactory<PagingFilteredReposito
      * @return A new friend request service, which uses the given friendship and friend request repositories.
      */
     public PageFriendRequestService createFriendRequestService(FriendRequestDBRepository friendRequestRepository, PagingRepository<OrderedPair<Long>,
-            Friendship> friendshipRepository, PagingRepository<Long, User> userRepository) {
+            Friendship> friendshipRepository, PagingRepository<Long, User> userRepository, BasicFriendshipService friendshipService) {
         checkPageParameters();
-        return new PageFriendRequestService(friendRequestRepository,friendshipRepository,userRepository,Integer.parseInt(properties.getProperty("db.pageSize")));
+        return new PageFriendRequestService(friendRequestRepository,friendshipRepository,userRepository,Integer.parseInt(properties.getProperty("db.pageSize")),friendshipService);
     }
 
     public ReportService createReportService(FriendRequestDBRepository friendRequestDBRepository,
@@ -110,5 +113,10 @@ public class PageServiceFactory implements ServiceFactory<PagingFilteredReposito
                                              PagingRepository<Long, User> userRepository){
         checkPageParameters();
         return new ReportService(friendRequestDBRepository,friendshipRepository,userRepository);
+    }
+
+    public PageMessageService createMessageService(MessageDBRepository messageDBRepository, Repository<OrderedPair<Long>, Friendship> friendshipRepository, ExecutorService executorService){
+        checkPageParameters();
+        return new PageMessageService(messageDBRepository,friendshipRepository,Integer.parseInt(properties.getProperty("db.pageSize")),executorService);
     }
 }
